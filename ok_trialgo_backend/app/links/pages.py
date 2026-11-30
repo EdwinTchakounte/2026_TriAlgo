@@ -19,7 +19,36 @@
 #     manuel reste la et fait exactement la meme chose.
 # =============================================================
 
+import json
 from html import escape
+
+
+def _chaine_js(valeur: str) -> str:
+    """Litteral JavaScript SUR a poser dans un bloc <script>.
+
+    POURQUOI PAS repr() NI escape()
+    -------------------------------
+    repr() produit une chaine PYTHON : elle n'echappe ni '</script>'
+    ni les sauts de ligne Unicode, et un jeton forge
+    '</script><script>alert(1)</script>' fermait le bloc pour en
+    ouvrir un autre : du JavaScript arbitraire, execute sur le
+    domaine de l'API (faille XSS reflechie, corrigee le 2026-11-30).
+
+    escape() ne convient pas non plus : le contenu d'un <script>
+    n'est pas du HTML, &lt; y resterait litteralement &lt;.
+
+    json.dumps donne une chaine JavaScript valide ; on y code en plus
+    '<', '>' et '&' en \\u003c... : le navigateur relit la meme
+    valeur, mais aucune sequence '</script>' ou '<!--' ne peut plus
+    apparaitre dans le source. U+2028 et U+2029 sont deja echappes
+    par json.dumps (ensure_ascii).
+    """
+    return (
+        json.dumps(valeur)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
 
 # Palette reprise du studio admin (app_colors.dart) pour que les
 # pages ne paraissent pas etrangeres au produit.
@@ -101,7 +130,7 @@ def page_reinitialisation(*, lien_application: str, jeton: str) -> str:
             f"Votre code de reinitialisation :<br><code>{escape(jeton)}</code></p>"
             # La tentative automatique se fait apres l'affichage, pour
             # que le bouton soit deja visible si la bascule echoue.
-            f"<script>setTimeout(function(){{location.href={lien_application!r}}},400)</script>"
+            f"<script>setTimeout(function(){{location.href={_chaine_js(lien_application)}}},400)</script>"
         ),
     )
 

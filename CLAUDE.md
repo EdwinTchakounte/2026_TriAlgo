@@ -696,7 +696,18 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   `distanceLevel = 1`. La distance se déduit désormais du graphe de nœuds, pas de la carte.
 - `GET /api/games/{id}/nodes` est ouvert à tout utilisateur authentifié et révèle les réponses.
   Conséquence assumée du gameplay client-side (voir §4). Ne pas « corriger » isolément.
-- Aucun test automatisé sur le backend (`pytest` déclaré, suite non écrite).
+- **Suite de tests backend : `ok_trialgo_backend/scripts/tests.sh`** (Docker seul requis :
+  Postgres 16 jetable, migrations Alembic, 231 tests, ~4 min). Elle a trouvé 9 défauts,
+  **corrigés le 2026-11-30**, chacun verrouillé par son test : XSS réfléchie sur
+  `GET /reset-password` (`repr()` dans un `<script>`, exploitable en production) ; cartes
+  d'un brouillon lisibles par un anonyme ; vie perdue rendue à la lecture suivante ;
+  `max_device_changes` bloquait un changement trop tôt (3 = trois changements autorisés,
+  le 4ᵉ bloque) ; quatre 500 devenus 409/404/422 (carte utilisée, code activé, jeu
+  inexistant, compteurs incohérents) ; path traversal vers un dossier voisin.
+  Restent **signalés, non traités** : une racine est acceptée à n'importe quelle profondeur ;
+  `chained_link` de l'analyzer accepte des trios sans R_k ; supprimer un jeu laisse ses
+  fichiers d'images ; après un « reset SAV » puis activation par un AUTRE compte, les deux
+  comptes gardent le jeu (le reset conserve volontairement la partie du premier).
 - L'app joueur en Flutter web : `device_info_plus` n'y fournit pas d'identifiant stable, donc le
   binding « un code d'activation = un appareil » ne tient pas. Le studio admin en web, lui, est
   sans problème.

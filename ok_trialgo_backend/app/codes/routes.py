@@ -196,8 +196,17 @@ async def activate_code(
         )
 
     # CAS C : Changement de device.
+    #
+    # max_device_changes = nombre de changements AUTORISES (3 par
+    # defaut, « Max 3 changements » cote application). Le code se
+    # bloque donc au changement SUIVANT, le (max + 1)-ieme.
+    #
+    # L'ancien test (new_count >= max) bloquait des le 3e changement :
+    # seuls 2 passaient, alors que la reponse precedente annoncait
+    # encore changes_left = 1. Le joueur a qui le serveur promettait
+    # un changement restant voyait son code bloque en l'utilisant.
     new_count = code.device_changes_count + 1
-    if new_count >= code.max_device_changes:
+    if new_count > code.max_device_changes:
         # Blocage definitif.
         code.device_changes_count = new_count
         code.is_blocked = True
@@ -377,8 +386,23 @@ async def delete_code(
     c = await db.get(ActivationCode, code)
     if not c:
         raise HTTPException(404, "Code introuvable")
-    # Note : RESTRICT sur user_games.activation_code peut empecher
-    # la suppression si un user_games s'y refere encore. C'est
-    # voulu (force admin a desassocier d'abord).
+    # user_games.activation_code est en RESTRICT : un code qui a ouvert
+    # la partie d'un joueur ne se supprime pas (ce serait effacer la
+    # trace de la vente). C'est voulu ; ce qui ne l'etait pas, c'est
+    # que l'IntegrityError remonte en 500 sans explication. On verifie
+    # AVANT de toucher a la base et on renvoie un 409 lisible.
+    #
+    # Le « reset SAV » ne suffit pas a liberer le code : il remet
+    # l'activation a zero mais garde la partie du joueur (niveau, vies,
+    # score), car il sert justement au joueur qui change de telephone.
+    lie = await db.scalar(
+        select(UserGame.user_id).where(UserGame.activation_code == c.code).limit(1)
+    )
+    if lie is not None:
+        raise HTTPException(
+            409,
+            "Code deja utilise pour ouvrir la partie d'un joueur : il ne peut "
+            "pas etre supprime. Desactivez-le plutot (is_active = false).",
+        )
     await db.delete(c)
     await db.commit()

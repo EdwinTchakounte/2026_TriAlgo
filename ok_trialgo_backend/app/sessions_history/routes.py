@@ -22,6 +22,7 @@
 #   4. Commit transactionnel atomique.
 # =============================================================
 
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
@@ -106,6 +107,14 @@ async def record_session(
     # Vies : on consomme 1 vie SEULEMENT si la partie a echoue
     # (perte d'une chance). Clamp >= 0.
     if not body.passed:
+        # A vies pleines, l'horloge de recharge est volontairement
+        # immobile (apply_refill ne la touche pas) : elle peut donc
+        # dater de plusieurs heures. Sans cette remise a l'heure, la
+        # premiere lecture suivante voyait « plus de 30 min ecoulees »
+        # et rendait la vie aussitot perdue. La recharge doit compter
+        # a partir de la perte.
+        if ug.lives >= ug.max_lives:
+            ug.lives_last_refill = datetime.now(timezone.utc)
         ug.lives = max(0, ug.lives - 1)
 
     await db.commit()

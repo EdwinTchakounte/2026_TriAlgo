@@ -6,7 +6,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # -------------------------------------------------------------
@@ -24,6 +24,19 @@ class SessionRecordIn(BaseModel):
     duration_seconds: int = Field(ge=0)
     passed: bool
     stars_earned: int = Field(ge=0, le=3)
+
+    @model_validator(mode="after")
+    def _compteurs_coherents(self) -> "SessionRecordIn":
+        # Meme regle que la contrainte CHECK ck_user_sessions_count_coherent
+        # de la table. Sans cette verification ici, une partie aux
+        # compteurs incoherents traversait la validation et n'etait
+        # refusee qu'au commit : IntegrityError, donc 500. Verifiee a
+        # l'entree, elle donne un 422 qui designe le probleme.
+        if self.correct_answers + self.wrong_answers > self.questions_total:
+            raise ValueError(
+                "correct_answers + wrong_answers ne peut pas depasser questions_total"
+            )
+        return self
 
 
 # -------------------------------------------------------------

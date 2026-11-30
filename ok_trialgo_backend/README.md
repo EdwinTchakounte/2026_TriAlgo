@@ -275,10 +275,31 @@ Bucket MinIO en dev :
 ## Tests
 
 ```bash
-docker compose exec api pytest
+./scripts/tests.sh                         # toute la suite
+./scripts/tests.sh tests/test_site.py -x   # arguments transmis a pytest
 ```
 
-(suite a venir : auth + games + cards + analyzer)
+Le script n'a besoin que de Docker. Il :
+
+1. construit l'image de l'API (la meme qu'en production) puis `tests/Dockerfile`,
+   qui n'y ajoute que pytest ;
+2. demarre un **PostgreSQL 16 jetable** sur un reseau Docker prive, sans port
+   publie (aucune collision avec les autres stacks du poste) ;
+3. applique toutes les migrations Alembic sur cette base vide, ce qui teste
+   aussi les migrations ;
+4. lance pytest, puis detruit la base et le reseau, quoi qu'il arrive.
+
+Les tests passent par l'application FastAPI complete (httpx + ASGITransport) :
+routage, dependances, validation, authentification et SQL reel. Chaque test
+part d'une base vide. **Garde-fou** : `tests/conftest.py` refuse de demarrer si
+la base visee ne s'appelle pas `*_tests`, la suite videant toutes les tables.
+
+Pourquoi pas SQLite : le code utilise `INSERT ... ON CONFLICT`, du JSONB et
+des contraintes CHECK propres a PostgreSQL.
+
+Un test marque `xfail(strict=True)` documente un defaut connu, non corrige :
+il passera au rouge le jour ou le defaut sera corrige, pour qu'on retire la
+marque.
 
 ## Migrations
 

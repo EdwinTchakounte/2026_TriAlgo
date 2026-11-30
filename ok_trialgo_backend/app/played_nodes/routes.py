@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..auth.deps import get_current_user
 from ..auth.models import User
 from ..db import get_db
+from ..games.models import Game
 from .models import UserPlayedNode
 from .schemas import PlayedNodeIn, PlayedNodeOut
 
@@ -84,6 +85,13 @@ async def mark_played(
     # qui rend la fonction insensible a un futur rollback.
     # -----------------------------------------------------------
     user_id = user.id
+
+    # Le jeu doit exister : sinon la cle etrangere game_id refusait
+    # l'insertion par une IntegrityError non rattrapee, soit une 500
+    # pour une simple faute du client. On repond 404, avant toute
+    # ecriture (donc toujours sans rollback, voir plus haut).
+    if await db.get(Game, body.game_id) is None:
+        raise HTTPException(404, "Jeu introuvable")
 
     insertion = (
         pg_insert(UserPlayedNode)
