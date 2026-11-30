@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/motion.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
@@ -36,7 +37,6 @@ import 'package:trialgo/presentation/wireframes/t_legal_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/wireframes/t_tutorial_page.dart';
 
-
 class TSettingsPage extends ConsumerStatefulWidget {
   const TSettingsPage({super.key});
 
@@ -45,7 +45,6 @@ class TSettingsPage extends ConsumerStatefulWidget {
 }
 
 class _TSettingsPageState extends ConsumerState<TSettingsPage> {
-
   @override
   Widget build(BuildContext context) {
     final tr = TLocale.of(context);
@@ -118,9 +117,9 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
               ),
               const SizedBox(height: TSpacing.sm),
               AppCard.glass(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const THelpPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const THelpPage())),
                 child: _row(
                   icon: Icons.help_outline_rounded,
                   label: tr('settings.help'),
@@ -129,9 +128,9 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
               ),
               const SizedBox(height: TSpacing.sm),
               AppCard.glass(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TLegalPage()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const TLegalPage())),
                 child: _row(
                   icon: Icons.description_outlined,
                   label: tr('settings.legal'),
@@ -170,10 +169,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
   // THEME TOGGLE (Clair / Sombre / Systeme)
   // =============================================================
 
-  Widget _buildThemeToggle(
-    TSurfaceColors colors,
-    String Function(String) tr,
-  ) {
+  Widget _buildThemeToggle(TSurfaceColors colors, String Function(String) tr) {
     final current = appState.themeMode;
     return Row(
       children: [
@@ -299,8 +295,10 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
           ),
           const SizedBox(width: TSpacing.md),
           Expanded(
-            child: Text(label,
-                style: TTypography.titleMd(color: colors.textPrimary)),
+            child: Text(
+              label,
+              style: TTypography.titleMd(color: colors.textPrimary),
+            ),
           ),
           Switch(
             value: value,
@@ -325,36 +323,37 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
   }) {
     final colors = TColors.of(context);
     return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: TDuration.quick,
-          height: 56,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: selected ? TColors.primary : Colors.transparent,
-            borderRadius: TRadius.mdAll,
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: selected ? colors.textOnBrand : colors.textSecondary,
-              ),
-              const SizedBox(height: TSpacing.xxs),
-              Text(
-                label,
-                style: TTypography.labelMd(
+      child: TvFocusable(
+        onActivate: () => _activerOption(onTap),
+        borderRadius: TRadius.mdAll,
+        child: GestureDetector(
+          onTap: () => _activerOption(onTap),
+          child: AnimatedContainer(
+            duration: TDuration.quick,
+            height: 56,
+            margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: selected ? TColors.primary : Colors.transparent,
+              borderRadius: TRadius.mdAll,
+            ),
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
                   color: selected ? colors.textOnBrand : colors.textSecondary,
                 ),
-              ),
-            ],
+                const SizedBox(height: TSpacing.xxs),
+                Text(
+                  label,
+                  style: TTypography.labelMd(
+                    color: selected ? colors.textOnBrand : colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -389,8 +388,10 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
         ),
         const SizedBox(width: TSpacing.md),
         Expanded(
-          child: Text(label,
-              style: TTypography.titleMd(color: colors.textPrimary)),
+          child: Text(
+            label,
+            style: TTypography.titleMd(color: colors.textPrimary),
+          ),
         ),
         Icon(Icons.chevron_right_rounded, color: colors.textTertiary),
       ],
@@ -435,4 +436,11 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
       );
     }
   }
+}
+
+// Retour haptique puis action : partage par le toucher et par le
+// bouton OK de la telecommande.
+void _activerOption(VoidCallback onTap) {
+  HapticFeedback.selectionClick();
+  onTap();
 }

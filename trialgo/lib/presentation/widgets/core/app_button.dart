@@ -31,6 +31,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/elevation.dart';
@@ -108,6 +109,10 @@ class AppButton extends StatefulWidget {
   /// Utile pour boutons d'action tres compacts.
   final bool iconOnly;
 
+  /// Prend le focus a l'ouverture de l'ecran (TV, clavier) : a
+  /// poser sur l'action principale d'un ecran, et sur une seule.
+  final bool autofocus;
+
   const AppButton({
     super.key,
     this.label,
@@ -119,6 +124,7 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.fullWidth = false,
     this.iconOnly = false,
+    this.autofocus = false,
   }) : assert(
           iconOnly ? icon != null : (label != null),
           'label est requis sauf si iconOnly=true (dans ce cas icon est requis)',
@@ -142,6 +148,7 @@ class AppButton extends StatefulWidget {
     AppButtonSize size = AppButtonSize.md,
     bool isLoading = false,
     bool fullWidth = false,
+    bool autofocus = false,
   }) =>
       AppButton(
         key: key,
@@ -153,6 +160,7 @@ class AppButton extends StatefulWidget {
         size: size,
         isLoading: isLoading,
         fullWidth: fullWidth,
+        autofocus: autofocus,
       );
 
   /// Action secondaire (surface + bordure).
@@ -165,6 +173,7 @@ class AppButton extends StatefulWidget {
     AppButtonSize size = AppButtonSize.md,
     bool isLoading = false,
     bool fullWidth = false,
+    bool autofocus = false,
   }) =>
       AppButton(
         key: key,
@@ -176,6 +185,7 @@ class AppButton extends StatefulWidget {
         size: size,
         isLoading: isLoading,
         fullWidth: fullWidth,
+        autofocus: autofocus,
       );
 
   /// Bouton texte (sans fond).
@@ -187,6 +197,7 @@ class AppButton extends StatefulWidget {
     IconData? trailingIcon,
     AppButtonSize size = AppButtonSize.md,
     bool fullWidth = false,
+    bool autofocus = false,
   }) =>
       AppButton(
         key: key,
@@ -197,6 +208,7 @@ class AppButton extends StatefulWidget {
         variant: AppButtonVariant.ghost,
         size: size,
         fullWidth: fullWidth,
+        autofocus: autofocus,
       );
 
   /// Action destructive (rouge).
@@ -208,6 +220,7 @@ class AppButton extends StatefulWidget {
     AppButtonSize size = AppButtonSize.md,
     bool isLoading = false,
     bool fullWidth = false,
+    bool autofocus = false,
   }) =>
       AppButton(
         key: key,
@@ -218,6 +231,7 @@ class AppButton extends StatefulWidget {
         size: size,
         isLoading: isLoading,
         fullWidth: fullWidth,
+        autofocus: autofocus,
       );
 
   @override
@@ -353,15 +367,24 @@ class _AppButtonState extends State<AppButton>
     // --- GestureDetector pour capter les taps + animer le scale ---
     // On utilise TapDown/TapUp/TapCancel plutot que onTap seul pour
     // avoir le feedback visuel IMMEDIAT au doigt qui se pose.
+    //
+    // TvFocusable par-dessus : le GestureDetector seul ne prend
+    // jamais le focus, et le bouton etait inatteignable a la
+    // telecommande d'une TV (voir tv_focusable.dart).
     return Opacity(
       opacity: _isEnabled ? 1.0 : 0.45,
-      child: GestureDetector(
-        onTap: _handleTap,
-        onTapDown: _handleTapDown,
-        onTapUp: _handleTapUp,
-        onTapCancel: _handleTapCancel,
-        behavior: HitTestBehavior.opaque,
-        child: button,
+      child: TvFocusable(
+        onActivate: _isEnabled ? _handleTap : null,
+        autofocus: widget.autofocus,
+        borderRadius: TRadius.lgAll,
+        child: GestureDetector(
+          onTap: _handleTap,
+          onTapDown: _handleTapDown,
+          onTapUp: _handleTapUp,
+          onTapCancel: _handleTapCancel,
+          behavior: HitTestBehavior.opaque,
+          child: button,
+        ),
       ),
     );
   }

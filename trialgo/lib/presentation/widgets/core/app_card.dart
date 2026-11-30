@@ -22,6 +22,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/elevation.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
@@ -186,18 +187,30 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: borderRadius,
+          // Le focus est porte par TvFocusable ci-dessous, qui dessine
+          // un anneau lisible a distance. Deux noeuds de focus pour une
+          // meme carte obligeraient a appuyer deux fois sur une fleche.
+          canRequestFocus: false,
           child: content,
         ),
       );
     }
 
-    return Container(
+    final carte = Container(
       width: width,
       height: height,
       decoration: decoration,
       // clipBehavior pour que le ripple ne depasse pas les coins arrondis.
       clipBehavior: onTap != null ? Clip.antiAlias : Clip.none,
       child: content,
+    );
+    if (onTap == null) return carte;
+    // Hors du clip : le halo de focus doit deborder de la carte.
+    return TvFocusable(
+      onActivate: onTap,
+      borderRadius: borderRadius,
+      echelleFocus: 1.02,
+      child: carte,
     );
   }
 }

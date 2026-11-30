@@ -529,6 +529,32 @@ html.curseur-actif label{ cursor:none; }
 .eventail.est-jouee .eventail__carte--r{ transition-delay:.45s; }
 .eventail.est-jouee .eventail__op{ transition-delay:.85s; transition-timing-function:var(--rebond); }
 
+/* Le defilement des trios publies depuis le studio. Les trois
+   images s'eteignent ensemble, changent, puis se rallument : un
+   fondu court (0,18 s), pour rester lisible meme a une seconde
+   par trio. Seules les IMAGES s'animent : l'eventail garde son
+   inclinaison et le reflet de la souris. */
+.hero__visuel{ position:relative; }
+.eventail .illu img, .eventail .illu__code{ transition:opacity .18s ease; }
+.eventail.est-en-transition .illu img,
+.eventail.est-en-transition .illu__code{ opacity:0; }
+.eventail__legende{
+  min-height:1.2em; margin:.9rem 0 0; text-align:center;
+  font-family:var(--mono); font-size:.74rem; letter-spacing:.08em;
+  color:var(--brume-sourde);
+}
+.eventail__pause{
+  position:absolute; right:0; bottom:-.4rem; z-index:4;
+  display:grid; place-items:center; width:2.2rem; height:2.2rem;
+  border-radius:50%; border:1px solid var(--trait-fort);
+  background:var(--nuit); color:var(--cyan);
+  font-size:.7rem; line-height:1; cursor:pointer;
+}
+.eventail__pause:hover{ box-shadow:0 0 16px rgba(0,216,240,.4); }
+@media (prefers-reduced-motion: reduce){
+  .eventail .illu img, .eventail .illu__code{ transition:none; }
+}
+
 /* =============================================================
    LE DOUBLE BANDEAU
    ============================================================= */
@@ -867,6 +893,23 @@ html.curseur-actif label{ cursor:none; }
 .pont__code{ flex:none; width:6.5rem; padding:.4rem; border-radius:10px; background:#fff; }
 .pont__texte{ margin:0; font-size:.9rem; color:var(--brume); }
 .pont__texte b{ display:block; color:var(--craie); margin-bottom:.2rem; }
+
+/* Installer sur une television : un bloc toujours present (la page
+   reste complete sans script). Sur une TV detectee, le script le
+   remonte au-dessus du bouton APK et le met en avant. */
+.tele{
+  margin:1.6rem auto 0; max-width:36rem; padding:1.1rem 1.3rem;
+  border:1px solid var(--trait-fort); border-radius:16px; text-align:left;
+}
+.tele__titre{ margin:0 0 .3rem; font-size:1.05rem; }
+.tele__texte{ margin:0 0 .8rem; color:var(--brume); font-size:.9rem; }
+.tele__etapes{ margin:0; padding-left:1.3rem; color:var(--brume); font-size:.92rem; }
+.tele__etapes li + li{ margin-top:.35rem; }
+.tele__etapes b{ color:var(--craie); }
+.tele__adresse{ font-family:var(--mono); color:var(--cyan) !important; letter-spacing:.04em; }
+.tele.est-tv{ margin-top:0; margin-bottom:1.4rem; box-shadow:0 0 40px rgba(0,216,240,.25); }
+.tele.est-tv .tele__titre{ font-size:1.4rem; }
+.tele.est-tv .tele__etapes{ font-size:1.1rem; }
 
 /* =============================================================
    FAQ

@@ -226,8 +226,9 @@
     <div class="hero__grille">
       <div class="hero__visuel">
         <!-- Les trois cartes forment une VRAIE fusion du deck :
-             KEZEU + BABADJI = BEMA. Le studio peut les remplacer
-             (galerie, trois premieres images). -->
+             KEZEU + BABADJI = BEMA. Le studio peut publier une
+             liste de trios, qui defilent alors ici (bouton pause
+             ajoute par le script). -->
         <div class="eventail" id="eventail" data-cms="eventail">
           <div class="eventail__carte eventail__carte--e"><figure class="illu"><img src="/assets/originaux/B3-480.webp" srcset="/assets/originaux/B3-480.webp 480w, /assets/originaux/B3-960.webp 960w" sizes="(max-width: 60rem) 40vw, 14rem" width="480" height="600" loading="eager" decoding="async" alt="Carte KEZEU (B3) : une combattante en armure rouge dans une ville nocturne."><span class="illu__code">B3</span></figure></div>
           <div class="eventail__carte eventail__carte--c"><figure class="illu"><img src="/assets/originaux/M3-480.webp" srcset="/assets/originaux/M3-480.webp 480w, /assets/originaux/M3-960.webp 960w" sizes="(max-width: 60rem) 40vw, 14rem" width="480" height="600" loading="eager" decoding="async" alt="Carte BABADJI (M3) : un circuit rouge lumineux sur fond de nuit."><span class="illu__code">M3</span></figure></div>
@@ -236,6 +237,9 @@
           <span class="eventail__op eventail__op--egal" aria-hidden="true">=</span>
           <p class="eventail__roles" aria-hidden="true"><span>Émettrice</span><span>Câble</span><span>Réceptrice</span></p>
         </div>
+        <!-- Rempli par le script quand le studio publie des trios :
+             l'equation en toutes lettres du trio affiche. -->
+        <p class="eventail__legende" id="eventail-legende"></p>
       </div>
 
       <div class="hero__texte">
@@ -447,6 +451,23 @@
         <div class="pont" id="pont">
           <div class="pont__code"><img src="/assets/qr-telechargement.png" width="420" height="420" loading="lazy" decoding="async" alt="QR code menant à la page de téléchargement de MIXALGO."></div>
           <p class="pont__texte"><b>Vous êtes sur un ordinateur</b>Scannez ce code avec votre téléphone Android pour lancer le téléchargement depuis le bon appareil.</p>
+        </div>
+        <!-- Installer sur une TELEVISION. Le navigateur d'une TV
+             Android / Google TV n'a le plus souvent aucun gestionnaire
+             de telechargement : le bouton APK n'y fait rien. Le
+             parcours qui marche passe par l'application gratuite
+             « Downloader », disponible dans le Play Store de la TV, et
+             une adresse COURTE, tapable a la telecommande (/tv, une
+             redirection servie par nginx vers l'APK). -->
+        <div class="tele" id="tele">
+          <h3 class="tele__titre">Installer sur une télévision</h3>
+          <p class="tele__texte">Android TV et Google TV (Sony, TCL, Philips, Hisense, Xiaomi, Chromecast avec Google TV…). Le jeu se joue à la télécommande.</p>
+          <ol class="tele__etapes">
+            <li>Sur la TV, ouvrez le <b>Play Store</b> et installez l'application gratuite <b>Downloader</b>.</li>
+            <li>Ouvrez Downloader et tapez l'adresse <b class="tele__adresse">mixalgo.com/tv</b>, puis <b>Go</b>.</li>
+            <li>Quand la TV le demande, autorisez Downloader à installer des applications, puis choisissez <b>Installer</b>.</li>
+            <li>MIXALGO apparaît dans la liste des applications de la TV.</li>
+          </ol>
         </div>
       </div>
     </div>

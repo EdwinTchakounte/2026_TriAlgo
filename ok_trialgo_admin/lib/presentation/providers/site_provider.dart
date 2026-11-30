@@ -117,70 +117,81 @@ class VitrineNotifier extends AsyncNotifier<EtatVitrine> {
       });
 
   // -----------------------------------------------------------
-  // GALERIE
+  // ZONES D'IMAGES (galerie, bandeau, collectif)
   // -----------------------------------------------------------
+  // Les trois zones se manipulent de la meme facon ; seule la liste
+  // visee change. Le parametre [zone] vaut galerie par defaut pour
+  // garder lisibles les appels historiques.
 
-  /// Nombre de places encore libres dans la galerie.
-  int get placesLibres {
-    final n = state.valueOrNull?.brouillon.galerie.length ?? 0;
-    return kGalerieMax - n;
+  /// Nombre de places encore libres dans une zone.
+  int placesLibres([ZoneImages zone = ZoneImages.galerie]) {
+    final n = state.valueOrNull?.brouillon.images(zone).length ?? 0;
+    return zone.max - n;
   }
 
-  /// Ajoute des images en fin de galerie, dans la limite des places.
+  /// Ajoute des images en fin de zone, dans la limite des places.
   /// Renvoie le nombre d'images reellement ajoutees.
-  int ajouterImages(List<({String url, String nom, String code})> images) {
-    final aAjouter = images.take(placesLibres).toList();
+  int ajouterImages(
+    List<({String url, String nom, String code})> images, [
+    ZoneImages zone = ZoneImages.galerie,
+  ]) {
+    final aAjouter = images.take(placesLibres(zone)).toList();
     if (aAjouter.isEmpty) return 0;
-    _maj((c) => c.copyWith(galerie: [
-          ...c.galerie,
-          for (final i in aAjouter)
-            ElementGalerie(
-              idLocal: 'loc-${_seq++}',
-              imageUrl: i.url,
-              // Les libelles des cartes peuvent depasser les limites
-              // du contrat : on tronque plutot que de faire echouer
-              // la publication sur une image qu'on vient d'ajouter.
-              nom: _tronquer(i.nom, kNomMax),
-              code: _tronquer(i.code, kCodeMax),
-            ),
+    _maj((c) => c.avecImages(zone, [
+          ...c.images(zone),
+          for (final i in aAjouter) _element(i.url, i.nom, i.code),
         ]));
     return aAjouter.length;
   }
 
-  void majElement(String idLocal, {String? nom, String? code}) => _maj(
-        (c) => c.copyWith(galerie: [
-          for (final g in c.galerie)
-            g.idLocal == idLocal ? g.copyWith(nom: nom, code: code) : g,
-        ]),
+  // Les libelles des cartes peuvent depasser les limites du contrat :
+  // on tronque plutot que de faire echouer la publication sur une
+  // image qu'on vient d'ajouter.
+  ElementGalerie _element(String url, String nom, String code) => ElementGalerie(
+        idLocal: 'loc-${_seq++}',
+        imageUrl: url,
+        nom: _tronquer(nom, kNomMax),
+        code: _tronquer(code, kCodeMax),
       );
 
-  void supprimerElement(String idLocal) => _maj(
-        (c) => c.copyWith(
-          galerie: c.galerie.where((g) => g.idLocal != idLocal).toList(),
-        ),
-      );
+  void majElement(
+    String idLocal, {
+    String? nom,
+    String? code,
+    ZoneImages zone = ZoneImages.galerie,
+  }) =>
+      _maj((c) => c.avecImages(zone, [
+            for (final g in c.images(zone))
+              g.idLocal == idLocal ? g.copyWith(nom: nom, code: code) : g,
+          ]));
+
+  void supprimerElement(String idLocal, [ZoneImages zone = ZoneImages.galerie]) =>
+      _maj((c) => c.avecImages(
+            zone,
+            c.images(zone).where((g) => g.idLocal != idLocal).toList(),
+          ));
 
   /// Deplace un element de [delta] positions (-1 = monter, +1 = descendre).
-  void deplacerElement(String idLocal, int delta) => _maj((c) {
-        final liste = [...c.galerie];
-        final i = liste.indexWhere((g) => g.idLocal == idLocal);
-        final j = i + delta;
-        if (i < 0 || j < 0 || j >= liste.length) return c;
-        final element = liste.removeAt(i);
-        liste.insert(j, element);
-        return c.copyWith(galerie: liste);
-      });
+  void deplacerElement(
+    String idLocal,
+    int delta, [
+    ZoneImages zone = ZoneImages.galerie,
+  ]) =>
+      _maj((c) => c.avecImages(zone, _deplacer(c.images(zone), (g) => g.idLocal == idLocal, delta)));
 
-  /// Televerse une image puis l'ajoute a la galerie.
+  /// Televerse une image puis l'ajoute a une zone.
   /// Renvoie null si tout s'est bien passe, sinon le message d'erreur.
   Future<String?> televerser({
     required Uint8List octets,
     required String nomFichier,
     required String typeMime,
+    ZoneImages zone = ZoneImages.galerie,
   }) async {
     final courant = state.valueOrNull;
     if (courant == null) return 'Contenu non chargé';
-    if (placesLibres <= 0) return 'La galerie est pleine ($kGalerieMax images).';
+    if (placesLibres(zone) <= 0) {
+      return '${zone.libelle} : la zone est pleine (${zone.max} images).';
+    }
 
     state = AsyncData(courant.copyWith(enTeleversement: true));
     final res = await ref.read(siteRepositoryProvider).televerserImage(
@@ -194,12 +205,72 @@ class VitrineNotifier extends AsyncNotifier<EtatVitrine> {
 
     switch (res) {
       case Ok(value: final url):
-        ajouterImages([(url: url, nom: '', code: '')]);
+        ajouterImages([(url: url, nom: '', code: '')], zone);
         return null;
       case Err(failure: final f):
         return f.message;
     }
   }
+
+  // -----------------------------------------------------------
+  // TRIOS DU HERO
+  // -----------------------------------------------------------
+
+  int get placesTrios =>
+      kTriosMax - (state.valueOrNull?.brouillon.trios.length ?? 0);
+
+  /// Ajoute des trios (deja resolus en images par l'appelant).
+  /// Un trio deja present (memes trois images) n'est pas duplique.
+  /// Renvoie le nombre de trios reellement ajoutes.
+  int ajouterTrios(
+    List<({
+      ({String url, String nom, String code}) e,
+      ({String url, String nom, String code}) c,
+      ({String url, String nom, String code}) r,
+    })> trios,
+  ) {
+    final courant = state.valueOrNull?.brouillon.trios ?? const [];
+    String empreinte(String e, String c, String r) => '$e|$c|$r';
+    final deja = {
+      for (final t in courant)
+        empreinte(t.emettrice.imageUrl, t.cable.imageUrl, t.receptrice.imageUrl),
+    };
+    final nouveaux = <TrioVitrine>[];
+    for (final t in trios) {
+      if (nouveaux.length >= placesTrios) break;
+      final cle = empreinte(t.e.url, t.c.url, t.r.url);
+      if (!deja.add(cle)) continue;
+      nouveaux.add(TrioVitrine(
+        idLocal: 'loc-trio-${_seq++}',
+        emettrice: _element(t.e.url, t.e.nom, t.e.code),
+        cable: _element(t.c.url, t.c.nom, t.c.code),
+        receptrice: _element(t.r.url, t.r.nom, t.r.code),
+      ));
+    }
+    if (nouveaux.isEmpty) return 0;
+    _maj((c) => c.copyWith(trios: [...c.trios, ...nouveaux]));
+    return nouveaux.length;
+  }
+
+  void majLectureTrio(String idLocal, String lecture) => _maj((c) => c.copyWith(
+        trios: [
+          for (final t in c.trios)
+            t.idLocal == idLocal ? t.copyWith(lecture: lecture) : t,
+        ],
+      ));
+
+  void supprimerTrio(String idLocal) => _maj((c) => c.copyWith(
+        trios: c.trios.where((t) => t.idLocal != idLocal).toList(),
+      ));
+
+  void deplacerTrio(String idLocal, int delta) => _maj((c) => c.copyWith(
+        trios: _deplacer(c.trios, (t) => t.idLocal == idLocal, delta),
+      ));
+
+  /// Cadence du defilement, bornee comme le contrat.
+  void majDefilement(int ms) => _maj((c) => c.copyWith(
+        defilementMs: ms.clamp(kDefilementMinMs, kDefilementMaxMs),
+      ));
 
   // -----------------------------------------------------------
   // PUBLICATION
@@ -232,6 +303,17 @@ class VitrineNotifier extends AsyncNotifier<EtatVitrine> {
 }
 
 String _tronquer(String s, int max) => s.length <= max ? s : s.substring(0, max);
+
+// Deplace d'un cran l'element qui satisfait [cible]. Liste inchangee
+// si l'element est introuvable ou deja au bord.
+List<T> _deplacer<T>(List<T> source, bool Function(T) cible, int delta) {
+  final liste = [...source];
+  final i = liste.indexWhere(cible);
+  final j = i + delta;
+  if (i < 0 || j < 0 || j >= liste.length) return source;
+  liste.insert(j, liste.removeAt(i));
+  return liste;
+}
 
 final vitrineProvider =
     AsyncNotifierProvider<VitrineNotifier, EtatVitrine>(VitrineNotifier.new);

@@ -30,10 +30,31 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
+    <!-- =============================================================
+         ANDROID TV / GOOGLE TV
+         =============================================================
+         Une TV n'a pas d'ecran tactile : sans la ligne touchscreen
+         ci-dessous, le Play Store considere l'app incompatible avec
+         toutes les TV et ne la leur propose meme pas.
+
+         leanback required="false" : l'app fonctionne SUR TV mais n'en
+         a pas besoin. "true" la reserverait aux TV et la retirerait
+         des telephones.
+
+         Le jeu se pilote a la telecommande (fleches + OK) : voir
+         lib/presentation/widgets/core/tv_focusable.dart.
+         ============================================================= -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+
     <application
         android:label="MIXALGO"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner">
+        <!-- banner : l'image 320 x 180 qui represente l'app sur l'ecran
+             d'accueil d'une TV. Sans elle, l'app installee y apparait
+             mal, ou pas du tout selon le lanceur. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -54,6 +75,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- LEANBACK_LAUNCHER : sans cette categorie, l'app
+                     s'installe sur une TV mais N'APPARAIT PAS dans son
+                     ecran d'accueil. Le joueur croit que l'installation
+                     a echoue. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
 
             <!-- =============================================================

@@ -634,6 +634,37 @@ ailleurs, et la deduction de libelle a ses tests unitaires.
   (BuchheimWalker) ne part que du premier noeud sans parent. Une racine virtuelle
   rattache toutes les D1, et le graphe est cadre en entier a l'ouverture.
 
+### Vitrine : trios defilants et images zone par zone ; app joueur sur TV (novembre 2026)
+
+Demandes du client (voir `MixAlgo/NOTES.md`).
+
+- **Document `site/accueil` etendu** : `trios` (vraies fusions, 30 max),
+  `defilement_ms` (500..20000), `bandeau` (40 max), `collectif` (3 max), en plus
+  de `galerie`. Pas de migration (JSONB). **Deployer le backend AVANT le studio** :
+  `extra="forbid"` refuserait en 422 les nouvelles cles envoyees a un ancien API.
+- **Studio** : section « Trios du haut de page » qui propose les **noeuds** d'un jeu
+  (emettrice d'un enfant = receptrice du parent), reglage de cadence, et une section
+  par zone d'images. Teste par `test/contenu_vitrine_test.dart`.
+- **Vitrine** : les trios defilent dans l'eventail (1 s par defaut), alimentent la
+  regle et la partie de demo. Bloc « Installer sur une television » + `/tv` et `/apk`
+  dans le vhost nginx. Voir `vitrine/README.md`.
+- **App joueur sur Android TV** :
+  - manifeste : `LEANBACK_LAUNCHER` (sans lui l'app installee n'apparait PAS sur
+    l'accueil de la TV), `android:banner` (`res/drawable-xhdpi/tv_banner.png`,
+    genere par `outils/generer_banniere_tv.py`), `touchscreen` et `leanback`
+    non requis (sinon le Play Store exclut toutes les TV) ;
+  - `widgets/core/tv_focusable.dart` : focus + OK/Entree/select + anneau cyan
+    (visible seulement en mode clavier/telecommande, jamais au doigt). Branche dans
+    `AppButton`, `AppChip`, `AppCard` et les zones `GestureDetector` des ecrans ;
+  - page de jeu : cartes de choix focusables (autofocus de la premiere a chaque
+    question), `PopScope` (Retour = dialogue de sortie, plus de partie perdue),
+    mise en page **paysage** (trio a gauche, grille a droite) au-dela de 720 points ;
+  - `widgets/core/contenu_large.dart` : colonne centree a 720 points max sur les
+    ecrans larges, via `PageScaffold`. Sans effet sur telephone.
+  - Verrouille par `test/telecommande_tv_test.dart`.
+  - Non fait : vue plein ecran d'une carte a la telecommande (double tap seulement),
+    scan QR du mode collectif (pas de camera : la saisie du numero reste).
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`

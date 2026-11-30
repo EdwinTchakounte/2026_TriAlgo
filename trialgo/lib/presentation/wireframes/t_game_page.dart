@@ -42,6 +42,7 @@ import 'package:trialgo/presentation/wireframes/t_theme.dart';
 import 'package:trialgo/presentation/wireframes/t_game_result_page.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_card_widgets.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_painters.dart';
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 
 // =============================================================
 // WIDGET PRINCIPAL : TGamePage
@@ -123,6 +124,10 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
   /// Etat de pause : true si la partie est mise en pause.
   bool _isPaused = false;
+
+  /// Hauteur d'une carte de choix, fixee a chaque construction selon
+  /// la mise en page (120 en portrait, davantage en paysage / TV).
+  double _hauteurCarteChoix = 120;
 
   // =============================================================
   // DONNEES DE LA QUESTION COURANTE
@@ -865,7 +870,17 @@ class _TGamePageState extends ConsumerState<TGamePage>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgGradient = isDark ? TBrand.bgDark : TBrand.bgLight;
 
-    return Scaffold(
+    // PopScope : le bouton Retour (geste Android, telecommande TV)
+    // quittait la partie EN PLEINE QUESTION, sans confirmation, et
+    // la partie etait perdue. Il ouvre desormais le meme dialogue que
+    // la croix. Les sorties voulues (Navigator.pop explicite apres
+    // confirmation, fin de partie) ne passent pas par ce garde.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _showQuitDialog();
+      },
+      child: Scaffold(
       body: Stack(
         children: [
           // =======================================================
@@ -946,8 +961,12 @@ class _TGamePageState extends ConsumerState<TGamePage>
                       // ========== LIGNE 1 : controles + niveau + vies ==========
                       Row(
                         children: [
-                          // Bouton quitter.
-                          GestureDetector(
+                          // Bouton quitter. TvFocusable : atteignable a
+                          // la telecommande (voir tv_focusable.dart).
+                          TvFocusable(
+                            onActivate: _showQuitDialog,
+                            borderRadius: BorderRadius.circular(16),
+                            child: GestureDetector(
                             onTap: _showQuitDialog,
                             child: Container(
                               width: 32,
@@ -963,10 +982,14 @@ class _TGamePageState extends ConsumerState<TGamePage>
                               ),
                             ),
                           ),
+                          ),
                           const SizedBox(width: 6),
 
                           // Bouton pause.
-                          GestureDetector(
+                          TvFocusable(
+                            onActivate: _togglePause,
+                            borderRadius: BorderRadius.circular(16),
+                            child: GestureDetector(
                             onTap: _togglePause,
                             child: Container(
                               width: 32,
@@ -988,6 +1011,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
                                 size: 16,
                               ),
                             ),
+                          ),
                           ),
                           const SizedBox(width: 6),
 
@@ -1209,12 +1233,27 @@ class _TGamePageState extends ConsumerState<TGamePage>
                   ),
                 ),
 
-                // --- BODY SCROLLABLE ---
+                // --- BODY ---
+                // DEUX MISES EN PAGE, choisies selon la place :
+                //   - portrait (telephone) : tout en colonne, defilable,
+                //     comme avant ;
+                //   - paysage large (TV, tablette couchee) : le trio a
+                //     gauche, la grille de choix a droite. Sur une TV
+                //     1080p (environ 960 x 540 points logiques), la
+                //     colonne unique laissait la moitie basse de la
+                //     grille hors de l'ecran et ecrasait les cartes en
+                //     bandeaux de 300 x 120.
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      children: [
+                  child: LayoutBuilder(builder: (context, contraintes) {
+                    final paysage = contraintes.maxWidth >= 720 &&
+                        contraintes.maxWidth > contraintes.maxHeight * 1.3;
+                    // Hauteur d'une carte de choix : la grille (2 rangees)
+                    // occupe en paysage la hauteur restante sous le
+                    // libelle et au-dessus de la progression.
+                    _hauteurCarteChoix = paysage
+                        ? ((contraintes.maxHeight - 150) / 2).clamp(120.0, 260.0)
+                        : 120;
+                    final gauche = <Widget>[
                         const SizedBox(height: 14),
 
                 // =======================================================
@@ -1432,7 +1471,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
                         )
                       : const SizedBox.shrink(),
                         ),
-
+                    ];
+                    final droite = <Widget>[
                         const SizedBox(height: 12),
 
                         // Label "Choisissez la bonne image".
@@ -1493,7 +1533,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
                             ],
                           ),
                         ),
-
+                    ];
+                    final bas = <Widget>[
                         const SizedBox(height: 12),
 
                         // Barre de progression.
@@ -1649,11 +1690,32 @@ class _TGamePageState extends ConsumerState<TGamePage>
                             ],
                           ),
                         ),
-
-                      ], // Fin Column interne (scrollable)
-                    ),
-                  ),
-                ), // Fin Expanded + SingleChildScrollView
+                    ];
+                    if (paysage) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: SingleChildScrollView(
+                              child: Column(children: gauche),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: SingleChildScrollView(
+                              child: Column(children: [...droite, ...bas]),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    return SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Column(children: [...gauche, ...droite, ...bas]),
+                    );
+                  }),
+                ), // Fin Expanded + LayoutBuilder
               ],
             ),
           ),
@@ -1680,7 +1742,17 @@ class _TGamePageState extends ConsumerState<TGamePage>
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 200),
                 opacity: _isPaused ? 1.0 : 0.0,
-                child: GestureDetector(
+                // TvFocusable : en pause, les cartes sont desactivees et
+                // ne peuvent plus porter le focus. Le voile le prend
+                // (autofocus a son apparition) : OK sur la telecommande
+                // relance la partie, comme un tap.
+                child: TvFocusable(
+                  key: ValueKey('voile-pause-$_isPaused'),
+                  onActivate: _isPaused ? _togglePause : null,
+                  autofocus: _isPaused,
+                  echelleFocus: 1.0,
+                  borderRadius: BorderRadius.zero,
+                  child: GestureDetector(
                   // Un tap sur le scrim relance la partie.
                   // Le bouton pause lui-meme reste accessible (il est
                   // au-dessus de l'overlay dans le Stack), mais ce tap
@@ -1740,7 +1812,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
                           // --- Hint "Tap pour reprendre" ---
                           Text(
-                            'Tap pour reprendre',
+                            'Touchez ou appuyez sur OK pour reprendre',
                             style: GoogleFonts.exo2(
                               fontSize: 13,
                               color: Colors.white.withValues(alpha: 0.6),
@@ -1752,10 +1824,12 @@ class _TGamePageState extends ConsumerState<TGamePage>
                     ),
                   ),
                 ),
+                ),
               ),
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1786,6 +1860,14 @@ class _TGamePageState extends ConsumerState<TGamePage>
     final isRevealed = isCorrectCard && _isAnswered;
 
     return GameChoiceCard(
+      // Cle par question : la carte est RECREEE a chaque nouvelle
+      // question, ce qui rejoue l'autofocus. Sans elle, le focus de
+      // la telecommande disparaissait apres la premiere reponse
+      // (les cartes desactivees le perdent) et il fallait appuyer
+      // sur une fleche avant de pouvoir rejouer.
+      key: ValueKey('choix-$_questionNumber-$cardId'),
+      autofocus: index == 0,
+      hauteur: _hauteurCarteChoix,
       card: card,
       isSelected: isSelected,
       isRevealed: isRevealed,

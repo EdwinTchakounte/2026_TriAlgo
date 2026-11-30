@@ -68,8 +68,45 @@ const int kGalerieMax = 24;
 const int kNomMax = 40;
 const int kCodeMax = 8;
 
-/// Nombre d'images de la galerie qui forment l'eventail du hero.
+/// Nombre d'images de la galerie qui forment l'eventail du hero
+/// QUAND aucun trio n'est publie (comportement historique).
 const int kImagesDuHero = 3;
+
+/// Limites des autres zones d'images, alignees sur le contrat.
+const int kTriosMax = 30;
+const int kBandeauMax = 40;
+const int kCollectifMax = 3;
+const int kLectureMax = 200;
+
+/// Cadence du defilement des trios dans le hero (millisecondes).
+/// 1 s par defaut : c'est la demande du client.
+const int kDefilementDefautMs = 1000;
+const int kDefilementMinMs = 500;
+const int kDefilementMaxMs = 20000;
+
+// =============================================================
+// ZoneImages : les listes d'images simples de la vitrine
+// =============================================================
+// Chaque zone a sa propre liste dans le document publie. Les trios,
+// eux, ont leur propre type (TrioVitrine) : ce ne sont pas trois
+// images libres mais une fusion.
+enum ZoneImages {
+  galerie('galerie', 'Grille du deck', kGalerieMax,
+      'Les illustrations de la section « Le deck ». Elles servent aussi '
+      'au bandeau défilant si celui-ci est vide.'),
+  bandeau('bandeau', 'Bandeau défilant', kBandeauMax,
+      'Les deux rangées d\'images qui défilent sous le haut de page. '
+      'Vide = les images de la grille du deck.'),
+  collectif('collectif', 'Mode collectif', kCollectifMax,
+      'Les trois cartes posées sur la table dans la section « Mode '
+      'collectif ». Vide = les cartes imprimées d\'origine.');
+
+  final String cle;
+  final String libelle;
+  final int max;
+  final String aide;
+  const ZoneImages(this.cle, this.libelle, this.max, this.aide);
+}
 
 // =============================================================
 // ElementGalerie : une image de la galerie
@@ -108,14 +145,73 @@ class ElementGalerie {
 }
 
 // =============================================================
+// TrioVitrine : une fusion E + C = R montree sur la vitrine
+// =============================================================
+// Le studio la fabrique a partir d'un VRAI noeud d'un jeu : les
+// trois images sont donc une fusion validee, pas trois images
+// choisies au hasard. Elle alimente l'eventail du hero (qui fait
+// defiler les trios), la section « regle » et la partie de
+// demonstration de la vitrine.
+class TrioVitrine {
+  final String idLocal;
+  final ElementGalerie emettrice;
+  final ElementGalerie cable;
+  final ElementGalerie receptrice;
+
+  /// Phrase facultative qui explique la fusion (section « regle »).
+  final String lecture;
+
+  const TrioVitrine({
+    required this.idLocal,
+    required this.emettrice,
+    required this.cable,
+    required this.receptrice,
+    this.lecture = '',
+  });
+
+  TrioVitrine copyWith({String? lecture}) => TrioVitrine(
+        idLocal: idLocal,
+        emettrice: emettrice,
+        cable: cable,
+        receptrice: receptrice,
+        lecture: lecture ?? this.lecture,
+      );
+
+  /// "KEZEU + BABADJI = BEMA", pour l'affichage dans le studio.
+  String get equation {
+    String n(ElementGalerie g) => g.nom.isNotEmpty ? g.nom : (g.code.isNotEmpty ? g.code : '?');
+    return '${n(emettrice)} + ${n(cable)} = ${n(receptrice)}';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'emettrice': emettrice.toJson(),
+        'cable': cable.toJson(),
+        'receptrice': receptrice.toJson(),
+        if (lecture.trim().isNotEmpty) 'lecture': lecture.trim(),
+      };
+}
+
+// =============================================================
 // ContenuAccueil : le document complet "accueil"
 // =============================================================
 class ContenuAccueil {
   /// Champs du hero : cle -> valeur. Une cle absente = texte par defaut.
   final Map<String, String> hero;
 
-  /// Images de la galerie, dans l'ordre d'affichage.
+  /// Images de la galerie (grille du deck), dans l'ordre d'affichage.
   final List<ElementGalerie> galerie;
+
+  /// Images du bandeau defilant (vide = celles de la galerie).
+  final List<ElementGalerie> bandeau;
+
+  /// Les trois cartes de la section « mode collectif ».
+  final List<ElementGalerie> collectif;
+
+  /// Les fusions qui defilent dans le hero.
+  final List<TrioVitrine> trios;
+
+  /// Cadence du defilement, null = valeur par defaut de la vitrine.
+  final int? defilementMs;
 
   /// Sections : cle de section -> (cle de champ -> valeur).
   final Map<String, Map<String, String>> sections;
@@ -126,6 +222,10 @@ class ContenuAccueil {
   const ContenuAccueil({
     this.hero = const {},
     this.galerie = const [],
+    this.bandeau = const [],
+    this.collectif = const [],
+    this.trios = const [],
+    this.defilementMs,
     this.sections = const {},
     this.majLe,
   });
@@ -133,16 +233,39 @@ class ContenuAccueil {
   ContenuAccueil copyWith({
     Map<String, String>? hero,
     List<ElementGalerie>? galerie,
+    List<ElementGalerie>? bandeau,
+    List<ElementGalerie>? collectif,
+    List<TrioVitrine>? trios,
+    int? defilementMs,
     Map<String, Map<String, String>>? sections,
     DateTime? majLe,
   }) {
     return ContenuAccueil(
       hero: hero ?? this.hero,
       galerie: galerie ?? this.galerie,
+      bandeau: bandeau ?? this.bandeau,
+      collectif: collectif ?? this.collectif,
+      trios: trios ?? this.trios,
+      defilementMs: defilementMs ?? this.defilementMs,
       sections: sections ?? this.sections,
       majLe: majLe ?? this.majLe,
     );
   }
+
+  /// La liste d'images d'une zone.
+  List<ElementGalerie> images(ZoneImages zone) => switch (zone) {
+        ZoneImages.galerie => galerie,
+        ZoneImages.bandeau => bandeau,
+        ZoneImages.collectif => collectif,
+      };
+
+  /// Copie avec la liste d'une zone remplacee.
+  ContenuAccueil avecImages(ZoneImages zone, List<ElementGalerie> liste) =>
+      switch (zone) {
+        ZoneImages.galerie => copyWith(galerie: liste),
+        ZoneImages.bandeau => copyWith(bandeau: liste),
+        ZoneImages.collectif => copyWith(collectif: liste),
+      };
 
   // -----------------------------------------------------------
   // Serialisation vers le contrat
@@ -169,6 +292,14 @@ class ContenuAccueil {
       if (heroPropre.isNotEmpty) 'hero': heroPropre,
       if (galerie.isNotEmpty)
         'galerie': [for (final g in galerie) g.toJson()],
+      if (bandeau.isNotEmpty)
+        'bandeau': [for (final g in bandeau) g.toJson()],
+      if (collectif.isNotEmpty)
+        'collectif': [for (final g in collectif) g.toJson()],
+      if (trios.isNotEmpty) 'trios': [for (final t in trios) t.toJson()],
+      // La cadence n'a de sens qu'avec des trios a faire defiler.
+      if (trios.isNotEmpty && defilementMs != null)
+        'defilement_ms': defilementMs,
       if (sectionsPropres.isNotEmpty) 'sections': sectionsPropres,
     };
   }
@@ -200,23 +331,53 @@ class ContenuAccueil {
       }
     }
 
-    final galerie = <ElementGalerie>[];
-    final brutGalerie = contenu['galerie'];
-    if (brutGalerie is List) {
-      for (final (i, g) in brutGalerie.indexed) {
-        if (g is! Map || g['image_url'] is! String) continue;
-        galerie.add(ElementGalerie(
-          idLocal: 'srv-$i-${g['image_url']}',
-          imageUrl: g['image_url'] as String,
-          nom: (g['nom'] as String?) ?? '',
-          code: (g['code'] as String?) ?? '',
+    ElementGalerie? element(Object? g, String idLocal) {
+      if (g is! Map || g['image_url'] is! String) return null;
+      return ElementGalerie(
+        idLocal: idLocal,
+        imageUrl: g['image_url'] as String,
+        nom: (g['nom'] as String?) ?? '',
+        code: (g['code'] as String?) ?? '',
+      );
+    }
+
+    List<ElementGalerie> liste(String cle) {
+      final brut = contenu[cle];
+      if (brut is! List) return const [];
+      return [
+        for (final (i, g) in brut.indexed)
+          ?element(g, 'srv-$cle-$i-${g is Map ? g['image_url'] : ''}'),
+      ];
+    }
+
+    final trios = <TrioVitrine>[];
+    final brutTrios = contenu['trios'];
+    if (brutTrios is List) {
+      for (final (i, t) in brutTrios.indexed) {
+        if (t is! Map) continue;
+        final e = element(t['emettrice'], 'srv-t$i-e');
+        final c = element(t['cable'], 'srv-t$i-c');
+        final r = element(t['receptrice'], 'srv-t$i-r');
+        if (e == null || c == null || r == null) continue;
+        trios.add(TrioVitrine(
+          idLocal: 'srv-trio-$i',
+          emettrice: e,
+          cable: c,
+          receptrice: r,
+          lecture: (t['lecture'] as String?) ?? '',
         ));
       }
     }
 
     return ContenuAccueil(
       hero: chaines(contenu['hero']),
-      galerie: galerie,
+      galerie: liste('galerie'),
+      bandeau: liste('bandeau'),
+      collectif: liste('collectif'),
+      trios: trios,
+      defilementMs: contenu['defilement_ms'] is int
+          ? contenu['defilement_ms'] as int
+          : null,
       sections: sections,
       majLe: majLe,
     );

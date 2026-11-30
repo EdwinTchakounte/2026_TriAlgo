@@ -42,6 +42,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/api/api_config.dart';
 import 'package:trialgo/core/constants/admin_constants.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
@@ -70,7 +71,6 @@ import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
 import 'package:trialgo/presentation/wireframes/t_profile_page.dart';
 import 'package:trialgo/presentation/wireframes/t_settings_page.dart';
 
-
 /// Home page refondue — hub principal du joueur.
 class THomePage extends ConsumerStatefulWidget {
   const THomePage({super.key});
@@ -81,7 +81,6 @@ class THomePage extends ConsumerStatefulWidget {
 
 class _THomePageState extends ConsumerState<THomePage>
     with TickerProviderStateMixin {
-
   /// Controller de flottement pour la mascotte en background.
   late final AnimationController _mascotFloat;
 
@@ -126,16 +125,14 @@ class _THomePageState extends ConsumerState<THomePage>
     for (int i = 0; i < 15; i++) {
       _particleList.add(_HomeParticle.random(_rnd));
     }
-    _particles = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 1),
-    )
-      ..addListener(() {
-        for (final p in _particleList) {
-          p.update();
-        }
-      })
-      ..repeat();
+    _particles =
+        AnimationController(vsync: this, duration: const Duration(seconds: 1))
+          ..addListener(() {
+            for (final p in _particleList) {
+              p.update();
+            }
+          })
+          ..repeat();
 
     // Recharger le profil au premier build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -231,7 +228,8 @@ class _THomePageState extends ConsumerState<THomePage>
                 const SizedBox(height: TSpacing.lg),
                 if (profile.lastSession != null) ...[
                   SectionHeader(
-                      title: TLocale.of(context)('home.last_game_section')),
+                    title: TLocale.of(context)('home.last_game_section'),
+                  ),
                   _buildLastSessionCard(profile.lastSession!),
                 ],
                 const SizedBox(height: TSpacing.xl),
@@ -261,17 +259,10 @@ class _THomePageState extends ConsumerState<THomePage>
             final offsetY = math.sin(t * math.pi) * 8;
             return Transform.translate(
               offset: Offset(20, -40 + offsetY),
-              child: Opacity(
-                opacity: 0.18,
-                child: child,
-              ),
+              child: Opacity(opacity: 0.18, child: child),
             );
           },
-          child: Image.asset(
-            MockData.logo,
-            height: 220,
-            fit: BoxFit.contain,
-          ),
+          child: Image.asset(MockData.logo, height: 220, fit: BoxFit.contain),
         ),
       ),
     );
@@ -298,12 +289,16 @@ class _THomePageState extends ConsumerState<THomePage>
             // Avatar icone thematique (gradient + icone), meme systeme
             // que la profile page + galerie. Refletee des que le user
             // change d'avatar (via ref.watch(profileProvider)).
-            GestureDetector(
-              onTap: () => _navigateTo(const TProfilePage()),
-              child: UserAvatar(
-                avatarId: profile.avatarId,
-                username: profile.username,
-                size: 44,
+            TvFocusable(
+              onActivate: () => _navigateTo(const TProfilePage()),
+              borderRadius: BorderRadius.circular(40),
+              child: GestureDetector(
+                onTap: () => _navigateTo(const TProfilePage()),
+                child: UserAvatar(
+                  avatarId: profile.avatarId,
+                  username: profile.username,
+                  size: 44,
+                ),
               ),
             ),
             const SizedBox(width: TSpacing.md),
@@ -333,8 +328,10 @@ class _THomePageState extends ConsumerState<THomePage>
             if (isAdmin && !ApiConfig.isFastApi) ...[
               IconButton(
                 onPressed: () => _navigateTo(const TAdminPage()),
-                icon: Icon(Icons.admin_panel_settings_outlined,
-                    color: TColors.primary),
+                icon: Icon(
+                  Icons.admin_panel_settings_outlined,
+                  color: TColors.primary,
+                ),
                 tooltip: 'Administration',
               ),
             ],
@@ -342,8 +339,7 @@ class _THomePageState extends ConsumerState<THomePage>
             // Settings.
             IconButton(
               onPressed: () => _navigateTo(const TSettingsPage()),
-              icon: Icon(Icons.settings_outlined,
-                  color: colors.textSecondary),
+              icon: Icon(Icons.settings_outlined, color: colors.textSecondary),
               tooltip: 'Paramètres',
             ),
           ],
@@ -380,13 +376,8 @@ class _THomePageState extends ConsumerState<THomePage>
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: TSpacing.sm,
-                ),
-                child: Container(
-                  height: 1,
-                  color: colors.borderSubtle,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: TSpacing.sm),
+                child: Container(height: 1, color: colors.borderSubtle),
               ),
               Row(
                 children: [
@@ -455,8 +446,11 @@ class _THomePageState extends ConsumerState<THomePage>
     if (streak == 0) {
       return Row(
         children: [
-          Icon(Icons.local_fire_department_outlined,
-              size: 14, color: colors.textTertiary),
+          Icon(
+            Icons.local_fire_department_outlined,
+            size: 14,
+            color: colors.textTertiary,
+          ),
           const SizedBox(width: TSpacing.xxs),
           Text(
             tr('home.streak_start'),
@@ -466,12 +460,14 @@ class _THomePageState extends ConsumerState<THomePage>
       );
     }
     // Serie active : flamme orange + nombre + "jour(s)" localise.
-    final unit =
-        streak > 1 ? tr('home.streak_days') : tr('home.streak_day');
+    final unit = streak > 1 ? tr('home.streak_days') : tr('home.streak_day');
     return Row(
       children: [
-        const Icon(Icons.local_fire_department_rounded,
-            size: 16, color: TColors.primaryVariant),
+        const Icon(
+          Icons.local_fire_department_rounded,
+          size: 16,
+          color: TColors.primaryVariant,
+        ),
         const SizedBox(width: TSpacing.xxs),
         Text(
           '$streak $unit',
@@ -528,128 +524,141 @@ class _THomePageState extends ConsumerState<THomePage>
           ),
         ),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // --- Ligne titre + badge distance ---
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'NIVEAU ${profile.level}',
-                style: TTypography.displaySm(color: Colors.white),
-              ),
-              AppBadge(
-                text: 'D${progress.distance}',
-                solid: true,
-                tone: AppBadgeTone.neutral,
-              ),
-            ],
-          ),
-          const SizedBox(height: TSpacing.sm),
-
-          // --- Description stats (questions, temps, seuil) ---
-          Text(
-            '${progress.questions} ${tr('home.questions')} · '
-            '${progress.turnTimeSeconds}${tr('home.turn_seconds')} · '
-            '${tr('home.threshold')} ${progress.threshold}',
-            style: TTypography.bodyMd(
-              color: Colors.white.withValues(alpha: 0.85),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // --- Ligne titre + badge distance ---
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'NIVEAU ${profile.level}',
+                  style: TTypography.displaySm(color: Colors.white),
+                ),
+                AppBadge(
+                  text: 'D${progress.distance}',
+                  solid: true,
+                  tone: AppBadgeTone.neutral,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: TSpacing.xl),
+            const SizedBox(height: TSpacing.sm),
 
-          // --- Bouton JOUER ---
-          // Bouton blanc translucide pour ressortir sur le gradient
-          // orange (inverse des autres AppButton.primary qui sont deja
-          // orange eux-memes).
-          GestureDetector(
-            // JOUER = direct vers la carte des parties (level map),
-            // ou l'utilisateur choisit quel niveau jouer (avec vue
-            // deblocage / etoiles / progression).
-            onTap: () => _navigateTo(const TLevelMapPage()),
-            child: ClipRRect(
-              // ClipRRect pour que le shimmer ne deborde pas du bouton.
+            // --- Description stats (questions, temps, seuil) ---
+            Text(
+              '${progress.questions} ${tr('home.questions')} · '
+              '${progress.turnTimeSeconds}${tr('home.turn_seconds')} · '
+              '${tr('home.threshold')} ${progress.threshold}',
+              style: TTypography.bodyMd(
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+            const SizedBox(height: TSpacing.xl),
+
+            // --- Bouton JOUER ---
+            // Bouton blanc translucide pour ressortir sur le gradient
+            // orange (inverse des autres AppButton.primary qui sont deja
+            // orange eux-memes).
+            TvFocusable(
+              onActivate: () => _navigateTo(const TLevelMapPage()),
               borderRadius: TRadius.lgAll,
-              child: Stack(
-                children: [
-                  // --- Bouton blanc de base ---
-                  Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: TRadius.lgAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+              autofocus: true,
+              child: GestureDetector(
+                // JOUER = direct vers la carte des parties (level map),
+                // ou l'utilisateur choisit quel niveau jouer (avec vue
+                // deblocage / etoiles / progression).
+                onTap: () => _navigateTo(const TLevelMapPage()),
+                child: ClipRRect(
+                  // ClipRRect pour que le shimmer ne deborde pas du bouton.
+                  borderRadius: TRadius.lgAll,
+                  child: Stack(
+                    children: [
+                      // --- Bouton blanc de base ---
+                      Container(
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: TRadius.lgAll,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.15),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.play_arrow_rounded,
-                            size: 28, color: TColors.primary),
-                        const SizedBox(width: TSpacing.sm),
-                        Text(
-                          'JOUER',
-                          style: TTypography.titleLg(color: TColors.primary),
-                        ),
-                        const SizedBox(width: TSpacing.sm),
-                        const Icon(Icons.arrow_forward_rounded,
-                            size: 20, color: TColors.primary),
-                      ],
-                    ),
-                  ),
-
-                  // --- Shimmer overlay ---
-                  // Bande diagonale blanche translucide qui traverse
-                  // le bouton de gauche a droite toutes les 3s.
-                  // Pause implicite : le shimmer ne traverse visible-
-                  // ment qu'entre t=0 et t=0.35 (~1s), puis reste hors
-                  // ecran les 2s restantes (effet "pulse rare").
-                  IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: _shimmer,
-                      builder: (context, _) {
-                        final t = _shimmer.value;
-                        // Map 0-0.35 -> translation de -1 a 1 (horiz)
-                        // Hors de cet intervalle, la bande est hors ecran.
-                        final double dx;
-                        if (t < 0.35) {
-                          dx = (t / 0.35) * 2 - 1;
-                        } else {
-                          dx = 1;
-                        }
-                        return FractionalTranslation(
-                          translation: Offset(dx, 0),
-                          child: Container(
-                            height: 56,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.0),
-                                  Colors.white.withValues(alpha: 0.6),
-                                  Colors.white.withValues(alpha: 0.0),
-                                ],
-                                stops: const [0.3, 0.5, 0.7],
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 28,
+                              color: TColors.primary,
+                            ),
+                            const SizedBox(width: TSpacing.sm),
+                            Text(
+                              'JOUER',
+                              style: TTypography.titleLg(
+                                color: TColors.primary,
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                            const SizedBox(width: TSpacing.sm),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 20,
+                              color: TColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // --- Shimmer overlay ---
+                      // Bande diagonale blanche translucide qui traverse
+                      // le bouton de gauche a droite toutes les 3s.
+                      // Pause implicite : le shimmer ne traverse visible-
+                      // ment qu'entre t=0 et t=0.35 (~1s), puis reste hors
+                      // ecran les 2s restantes (effet "pulse rare").
+                      IgnorePointer(
+                        child: AnimatedBuilder(
+                          animation: _shimmer,
+                          builder: (context, _) {
+                            final t = _shimmer.value;
+                            // Map 0-0.35 -> translation de -1 a 1 (horiz)
+                            // Hors de cet intervalle, la bande est hors ecran.
+                            final double dx;
+                            if (t < 0.35) {
+                              dx = (t / 0.35) * 2 - 1;
+                            } else {
+                              dx = 1;
+                            }
+                            return FractionalTranslation(
+                              translation: Offset(dx, 0),
+                              child: Container(
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      Colors.white.withValues(alpha: 0.0),
+                                      Colors.white.withValues(alpha: 0.6),
+                                      Colors.white.withValues(alpha: 0.0),
+                                    ],
+                                    stops: const [0.3, 0.5, 0.7],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -671,9 +680,9 @@ class _THomePageState extends ConsumerState<THomePage>
     } else if (remaining == 1) {
       label = tr('home.remaining_one').replaceAll('{d}', '$nextDistance');
     } else {
-      label = tr('home.remaining_many')
-          .replaceAll('{n}', '$remaining')
-          .replaceAll('{d}', '$nextDistance');
+      label = tr(
+        'home.remaining_many',
+      ).replaceAll('{n}', '$remaining').replaceAll('{d}', '$nextDistance');
     }
 
     return Column(
@@ -769,12 +778,10 @@ class _THomePageState extends ConsumerState<THomePage>
               shape: BoxShape.circle,
               color: session.passed
                   ? Color.fromARGB(0x26, 102, 187, 106) // success tinted
-                  : Color.fromARGB(0x26, 239, 83, 80),  // error tinted
+                  : Color.fromARGB(0x26, 239, 83, 80), // error tinted
             ),
             child: Icon(
-              session.passed
-                  ? Icons.check_rounded
-                  : Icons.close_rounded,
+              session.passed ? Icons.check_rounded : Icons.close_rounded,
               color: session.passed ? TColors.success : TColors.error,
             ),
           ),
@@ -807,9 +814,7 @@ class _THomePageState extends ConsumerState<THomePage>
               return Icon(
                 filled ? Icons.star_rounded : Icons.star_outline_rounded,
                 size: 18,
-                color: filled
-                    ? TColors.primaryVariant
-                    : colors.borderStrong,
+                color: filled ? TColors.primaryVariant : colors.borderStrong,
               );
             }),
           ),
@@ -838,19 +843,17 @@ class _THomePageState extends ConsumerState<THomePage>
   // =============================================================
 
   void _navigateTo(Widget page) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => page))
-        .then((_) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)).then((
+      _,
+    ) {
       // Au retour, on rafraichit le profil (score, vies, streak...).
       if (mounted) ref.read(profileProvider.notifier).reload();
     });
   }
 }
 
-
 // (Widget _AvatarCircle supprime : on utilise UserAvatar partout
 // pour un rendu coherent et refletable via profileProvider.)
-
 
 // =============================================================
 // WIDGET : _StatChip
@@ -880,20 +883,13 @@ class _StatChip extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 18),
           const SizedBox(height: TSpacing.xxs),
-          Text(
-            value,
-            style: TTypography.numericSm(color: colors.textPrimary),
-          ),
-          Text(
-            label,
-            style: TTypography.labelSm(color: colors.textTertiary),
-          ),
+          Text(value, style: TTypography.numericSm(color: colors.textPrimary)),
+          Text(label, style: TTypography.labelSm(color: colors.textTertiary)),
         ],
       ),
     );
   }
 }
-
 
 // =============================================================
 // WIDGET : _LivesInline
@@ -919,16 +915,13 @@ class _LivesInline extends StatelessWidget {
           child: Icon(
             filled ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             size: 14,
-            color: filled
-                ? TColors.error
-                : TColors.of(context).borderDefault,
+            color: filled ? TColors.error : TColors.of(context).borderDefault,
           ),
         );
       }),
     );
   }
 }
-
 
 // =============================================================
 // WIDGET : _StarsChip
@@ -967,10 +960,7 @@ class _StarsChipState extends State<_StarsChip> {
     super.initState();
     // Ticker qui emet un int croissant chaque seconde, consommé
     // uniquement pour forcer un rebuild et rafraichir le countdown.
-    _ticker = Stream<int>.periodic(
-      const Duration(seconds: 1),
-      (i) => i,
-    );
+    _ticker = Stream<int>.periodic(const Duration(seconds: 1), (i) => i);
   }
 
   @override
@@ -988,8 +978,11 @@ class _StarsChipState extends State<_StarsChip> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.star_rounded,
-                      color: TColors.primary, size: 18),
+                  const Icon(
+                    Icons.star_rounded,
+                    color: TColors.primary,
+                    size: 18,
+                  ),
                   const SizedBox(width: TSpacing.xxs),
                   Flexible(
                     child: Text(
@@ -1009,8 +1002,9 @@ class _StarsChipState extends State<_StarsChip> {
               if (widget.nextStarAt != null)
                 Text(
                   '+1 ${widget.label.toLowerCase()} · $countdown',
-                  style: TTypography.labelSm(color: colors.textTertiary)
-                      .copyWith(fontSize: 9),
+                  style: TTypography.labelSm(
+                    color: colors.textTertiary,
+                  ).copyWith(fontSize: 9),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1033,7 +1027,6 @@ class _StarsChipState extends State<_StarsChip> {
   }
 }
 
-
 // =============================================================
 // WIDGET : _StarsExchangeDialog
 // =============================================================
@@ -1053,8 +1046,7 @@ class _StarsExchangeDialog extends ConsumerStatefulWidget {
       _StarsExchangeDialogState();
 }
 
-class _StarsExchangeDialogState
-    extends ConsumerState<_StarsExchangeDialog> {
+class _StarsExchangeDialogState extends ConsumerState<_StarsExchangeDialog> {
   bool _busy = false;
   String? _error;
 
@@ -1100,8 +1092,11 @@ class _StarsExchangeDialogState
       ),
       title: Row(
         children: [
-          const Icon(Icons.auto_awesome_rounded,
-              color: TColors.primary, size: 22),
+          const Icon(
+            Icons.auto_awesome_rounded,
+            color: TColors.primary,
+            size: 22,
+          ),
           const SizedBox(width: TSpacing.sm),
           Expanded(
             child: Text(
@@ -1122,16 +1117,18 @@ class _StarsExchangeDialogState
           const SizedBox(height: TSpacing.md),
           Row(
             children: [
-              const Icon(Icons.star_rounded,
-                  color: TColors.primary, size: 18),
+              const Icon(Icons.star_rounded, color: TColors.primary, size: 18),
               const SizedBox(width: TSpacing.xs),
               Text(
                 '${profile.stars}/${profile.starsMax}',
                 style: TTypography.numericMd(color: colors.textPrimary),
               ),
               const SizedBox(width: TSpacing.lg),
-              const Icon(Icons.favorite_rounded,
-                  color: TColors.error, size: 18),
+              const Icon(
+                Icons.favorite_rounded,
+                color: TColors.error,
+                size: 18,
+              ),
               const SizedBox(width: TSpacing.xs),
               Text(
                 '${profile.lives}/${profile.maxLives}',
@@ -1179,7 +1176,6 @@ class _StarsExchangeDialogState
   }
 }
 
-
 // =============================================================
 // WIDGET : _DiscoverCard
 // =============================================================
@@ -1213,40 +1209,39 @@ class _DiscoverCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x26,
-                  appliedColor.r.round(),
-                  appliedColor.g.round(),
-                  appliedColor.b.round(),
-                ),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color.fromARGB(
+                0x26,
+                appliedColor.r.round(),
+                appliedColor.g.round(),
+                appliedColor.b.round(),
               ),
-              child: Icon(icon, color: appliedColor, size: 20),
             ),
-            const SizedBox(height: TSpacing.sm),
-            Text(
-              title,
-              style: TTypography.titleMd(color: colors.textPrimary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: TSpacing.xxs),
-            Text(
-              value,
-              style: TTypography.labelMd(color: colors.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Icon(icon, color: appliedColor, size: 20),
+          ),
+          const SizedBox(height: TSpacing.sm),
+          Text(
+            title,
+            style: TTypography.titleMd(color: colors.textPrimary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: TSpacing.xxs),
+          Text(
+            value,
+            style: TTypography.labelMd(color: colors.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
   }
 }
-
 
 // =============================================================
 // PAINTER : _HomeCardPatternPainter
@@ -1307,7 +1302,6 @@ class _HomeCardPatternPainter extends CustomPainter {
       old.color != color;
 }
 
-
 // =============================================================
 // CLASSE : _HomeParticle
 // =============================================================
@@ -1333,14 +1327,14 @@ class _HomeParticle {
   });
 
   factory _HomeParticle.random(math.Random r) => _HomeParticle(
-        x: r.nextDouble(),
-        y: r.nextDouble(),
-        // Vitesses tres faibles pour un mouvement meditatif.
-        vx: (r.nextDouble() - 0.5) * 0.0006,
-        vy: (r.nextDouble() - 0.5) * 0.0006,
-        size: 1.5 + r.nextDouble() * 2.5,
-        opacity: 0.1 + r.nextDouble() * 0.25,
-      );
+    x: r.nextDouble(),
+    y: r.nextDouble(),
+    // Vitesses tres faibles pour un mouvement meditatif.
+    vx: (r.nextDouble() - 0.5) * 0.0006,
+    vy: (r.nextDouble() - 0.5) * 0.0006,
+    size: 1.5 + r.nextDouble() * 2.5,
+    opacity: 0.1 + r.nextDouble() * 0.25,
+  );
 
   /// Avance d'un tick avec wrap aux bords (sortie gauche = entree droite).
   void update() {
@@ -1348,7 +1342,6 @@ class _HomeParticle {
     y = (y + vy + 1) % 1.0;
   }
 }
-
 
 // =============================================================
 // PAINTER : _HomeParticlePainter
@@ -1360,10 +1353,8 @@ class _HomeParticle {
 class _HomeParticlePainter extends CustomPainter {
   final List<_HomeParticle> particles;
 
-  _HomeParticlePainter({
-    required this.particles,
-    required Listenable repaint,
-  }) : super(repaint: repaint);
+  _HomeParticlePainter({required this.particles, required Listenable repaint})
+    : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
