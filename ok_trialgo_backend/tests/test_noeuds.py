@@ -93,6 +93,17 @@ async def test_racine_sans_emettrice_refusee_422(client, admin, jeu, cartes):
     assert "emettrice_id obligatoire" in r.text
 
 
+async def test_racine_hors_d1_refusee_400(client, admin, jeu, cartes):
+    # Une racine est toujours en D1 : posee en D3, elle n'aurait rien
+    # au-dessus d'elle et ses enfants seraient comptes en D4/D5.
+    for depth in (2, 3, 5):
+        r = await client.post(_url(jeu["id"]), headers=admin.headers, json={
+            "emettrice_id": cartes["A"]["id"], "cable_id": cartes["B"]["id"],
+            "receptrice_id": cartes["C"]["id"], "depth": depth})
+        assert r.status_code == 400, depth
+        assert "depth doit valoir 1" in r.json()["detail"]
+
+
 async def test_enfant_avec_emettrice_explicite_refuse_422(client, admin, jeu, cartes, chaine):
     # Les deux a la fois violerait le CHECK
     # (emettrice_id IS NULL) = (parent_node_id IS NOT NULL) : le
@@ -350,6 +361,16 @@ async def test_analyse_chainage(client, admin, jeu, cartes, chaine):
     res = await _analyser(client, admin, jeu["id"], c["A"]["id"], c["B"]["id"], c["E"]["id"])
     assert res["kind"] == "chained_link"
     assert res["involved_node_ids"] == [chaine["N1"]["id"], chaine["N2"]["id"]]
+
+
+async def test_analyse_chainage_sans_receptrice_finale_sans_lien(client, admin, jeu, cartes,
+                                                                 chaine):
+    # {A, B, D} : deux cartes du parent et le cable de l'enfant. Toutes
+    # sont dans la chaine, mais pas E, la receptrice finale : ce trio
+    # ne mene a rien (regle R_k du CORE).
+    c = cartes
+    res = await _analyser(client, admin, jeu["id"], c["A"]["id"], c["B"]["id"], c["D"]["id"])
+    assert res["kind"] == "no_link"
 
 
 async def test_analyse_sans_lien(client, admin, jeu, cartes, chaine):

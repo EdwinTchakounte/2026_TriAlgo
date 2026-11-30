@@ -116,6 +116,15 @@ async def create_node(
     if not await db.get(Game, game_id):
         raise HTTPException(404, "Jeu introuvable")
 
+    # Une racine est TOUJOURS en D1. La profondeur d'un noeud est sa
+    # distance a la racine de sa chaine : une racine posee en D3
+    # n'aurait ni D1 ni D2 au-dessus d'elle, et ses enfants seraient
+    # comptes en D4/D5 alors qu'ils ne demandent qu'un ou deux pas de
+    # raisonnement. Le controle symetrique des enfants (depth =
+    # parent.depth + 1) existait deja plus bas ; celui-ci manquait.
+    if body.parent_node_id is None and body.depth != 1:
+        raise HTTPException(400, "Une fusion racine est toujours en D1 : depth doit valoir 1")
+
     # Trois cartes DISTINCTES (regle |T| = 3 du CORE). Le controle
     # existait par accident : deux ids identiques ne ramenent qu'une
     # ligne du SELECT plus bas, d'ou un 400 « cartes introuvables »

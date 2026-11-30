@@ -24,7 +24,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth.deps import get_current_admin, get_current_user
@@ -145,6 +145,19 @@ async def activate_code(
         code.assigned_to = user.id
         code.device_id = body.device_id
         code.activated_at = datetime.now(timezone.utc)
+        # UN CODE = UN COMPTE. Apres un « reset SAV », le code est
+        # revenu vierge, mais la partie de son ancien titulaire existe
+        # toujours (le reset la conserve volontairement : si c'est le
+        # MEME joueur qui reactive, il retrouve sa progression). Si
+        # c'est un AUTRE compte, l'ancien perd l'acces : sans cela, un
+        # code vendu une fois ouvrait le jeu a deux comptes.
+        # (Decision Algomaat du 2026-11-30.)
+        await db.execute(
+            delete(UserGame).where(
+                UserGame.activation_code == code.code,
+                UserGame.user_id != user.id,
+            )
+        )
         # Creer la ligne user_games associee (etat initial : level 1,
         # 5 vies, score 0). ON CONFLICT DO NOTHING pour idempotence
         # si l'admin a creer cette ligne par avance.
