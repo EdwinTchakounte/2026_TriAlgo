@@ -48,16 +48,43 @@ L'ecran **« Vitrine du site »** du studio publie un document dans
 chargement et remplace :
 
 - les textes portant `data-cms="..."` (hero, titres et chapeaux de section) ;
-- avec la **galerie** : les trois premieres images forment l'eventail du hero,
-  la galerie entiere alimente le bandeau et la grille du deck.
+- les images, **zone par zone**, chacune avec son repli :
 
-Tout est optionnel : un champ vide laisse le texte du HTML en place, et une API
-injoignable laisse la page intacte. Les textes sont poses par `textContent`
+| Zone de la page | Champ du document | Repli si absent |
+|---|---|---|
+| eventail du hero (defile) | `trios` + `defilement_ms` | `galerie[0..2]`, puis le HTML |
+| section « regle » | `trios` | les trois fusions du script |
+| partie de demonstration | `trios` (3 au moins) | les dix trios embarques |
+| double bandeau | `bandeau` | `galerie`, puis le HTML |
+| grille du deck | `galerie` | le HTML |
+| mode collectif | `collectif` (3 max) | les cartes imprimees |
+
+**Les trios sont de vraies fusions.** Le studio ne les compose pas a partir de
+trois images libres : il les choisit parmi les **noeuds valides** d'un jeu
+(l'emettrice d'un noeud enfant est la receptrice de son parent), puis recopie
+les trois URL dans le document. La vitrine, publique, n'a donc pas besoin de
+lire le graphe. Le serveur refuse un trio montrant deux fois la meme image.
+
+**Le defilement du hero** change les trois cartes ENSEMBLE, apres avoir decode
+les images du trio suivant (sinon il garde le trio courant un tour de plus). Il
+s'arrete quand le hero sort de l'ecran ou que l'onglet passe en arriere-plan,
+demarre en pause sous « mouvement reduit », et un bouton pause est toujours
+present (WCAG 2.2.2). Cadence par defaut : une seconde, reglable dans le studio.
+
+Tout est optionnel : un champ vide laisse le contenu du HTML en place, et une
+API injoignable laisse la page intacte. Les textes sont poses par `textContent`
 (jamais interpretes comme du HTML), les images n'acceptent que http(s) - le
 serveur le verifie aussi.
 
-La partie de demonstration, elle, reste sur ses trios embarques : ils doivent
-etre de vraies fusions, ce qu'une galerie libre ne garantit pas.
+## Installer sur une television
+
+Le navigateur d'une Android TV / Google TV n'a le plus souvent **aucun
+gestionnaire de telechargement** : le bouton APK n'y fait rien, sans message.
+Le bloc `#tele` (present pour tous, dans le HTML) donne le parcours qui marche :
+l'application gratuite **Downloader** du Play Store de la TV, et l'adresse
+courte **`mixalgo.com/tv`** (redirection 302 vers l'APK, servie par le vhost
+nginx, de meme que `/apk`). Quand le script reconnait une TV dans le user-agent,
+il remonte ce bloc au-dessus du bouton et le met en avant.
 
 ## Les originaux
 

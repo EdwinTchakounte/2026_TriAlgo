@@ -33,6 +33,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
 import 'package:trialgo/presentation/providers/graph_provider.dart';
 import 'package:trialgo/presentation/providers/profile_provider.dart';
@@ -213,11 +215,15 @@ class _TGameModePageState extends State<TGameModePage>
     );
     _buttonSlide = Tween<double>(begin: 30.0, end: 0.0).animate(
       CurvedAnimation(
-          parent: _buttonEntryController, curve: Curves.easeOutCubic),
+        parent: _buttonEntryController,
+        curve: Curves.easeOutCubic,
+      ),
     );
     _buttonFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
-          parent: _buttonEntryController, curve: Curves.easeOutCubic),
+        parent: _buttonEntryController,
+        curve: Curves.easeOutCubic,
+      ),
     );
   }
 
@@ -309,8 +315,7 @@ class _TGameModePageState extends State<TGameModePage>
                     radius: 0.85,
                     colors: [
                       Colors.transparent,
-                      Colors.black
-                          .withValues(alpha: isDark ? 0.4 : 0.08),
+                      Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
                     ],
                     stops: const [0.5, 1.0],
                   ),
@@ -327,11 +332,13 @@ class _TGameModePageState extends State<TGameModePage>
           // =============================================================
           Positioned.fill(
             child: SafeArea(
-              child: SingleChildScrollView(
+              // ContenuLarge : colonne centree sur un ecran large (TV).
+              child: ContenuLarge(child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: MediaQuery.of(context).size.height -
+                    minHeight:
+                        MediaQuery.of(context).size.height -
                         MediaQuery.of(context).padding.top -
                         MediaQuery.of(context).padding.bottom,
                   ),
@@ -379,7 +386,7 @@ class _TGameModePageState extends State<TGameModePage>
                     ],
                   ),
                 ),
-              ),
+              )),
             ),
           ),
         ],
@@ -447,20 +454,24 @@ class _TGameModePageState extends State<TGameModePage>
           // cette page est alors le point d'entree, et une fleche
           // "retour" n'y a aucun sens.
           if (Navigator.of(context).canPop()) ...[
-            GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: fg.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: fg.withValues(alpha: 0.12)),
-                ),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: colors.textSecondary,
-                  size: 20,
+            TvFocusable(
+              onActivate: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(14),
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: fg.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: fg.withValues(alpha: 0.12)),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: colors.textSecondary,
+                    size: 20,
+                  ),
                 ),
               ),
             ),
@@ -477,7 +488,8 @@ class _TGameModePageState extends State<TGameModePage>
               // neutre plutot que sur un nom invente si la liste
               // n'est pas encore chargee.
               final idSelectionne = profil.selectedGameId;
-              final nomDuJeu = profil.games
+              final nomDuJeu =
+                  profil.games
                       .where((jeu) => jeu.id == idSelectionne)
                       .map((jeu) => jeu.name)
                       .firstOrNull ??
@@ -509,8 +521,9 @@ class _TGameModePageState extends State<TGameModePage>
                       const SizedBox(width: 8),
                       Text(
                         nomDuJeu,
-                        style: TTheme.subtitleStyle(size: 16)
-                            .copyWith(color: fg),
+                        style: TTheme.subtitleStyle(
+                          size: 16,
+                        ).copyWith(color: fg),
                       ),
                     ],
                   ),
@@ -548,14 +561,15 @@ class _TGameModePageState extends State<TGameModePage>
             child: Container(
               // "child" passe a AnimatedBuilder : pas reconstruit a chaque tick.
               // Seul l'Opacity change, ce qui est performant.
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [
-                  TTheme.orange.withValues(alpha: 0.2),
-                  TTheme.gold.withValues(alpha: 0.1),
-                  // Degrade orange/or tres subtil.
-                ]),
+                gradient: LinearGradient(
+                  colors: [
+                    TTheme.orange.withValues(alpha: 0.2),
+                    TTheme.gold.withValues(alpha: 0.1),
+                    // Degrade orange/or tres subtil.
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: TTheme.orange.withValues(alpha: 0.3),
@@ -565,11 +579,16 @@ class _TGameModePageState extends State<TGameModePage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_rounded,
-                      color: TTheme.orange, size: 14),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: TTheme.orange,
+                    size: 14,
+                  ),
                   const SizedBox(width: 4),
-                  Text('ACTIF',
-                      style: TTheme.tagStyle(color: TTheme.orange, size: 10)),
+                  Text(
+                    'ACTIF',
+                    style: TTheme.tagStyle(color: TTheme.orange, size: 10),
+                  ),
                 ],
               ),
             ),
@@ -633,9 +652,7 @@ class _TGameModePageState extends State<TGameModePage>
     return SizedBox(
       width: 200,
       height: 20,
-      child: CustomPaint(
-        painter: _DiamondLinePainter(color: stroke),
-      ),
+      child: CustomPaint(painter: _DiamondLinePainter(color: stroke)),
     );
   }
 
@@ -753,8 +770,8 @@ class _TGameModePageState extends State<TGameModePage>
     final scale = isSelected
         ? 1.03
         : isOtherSelected
-            ? 0.97
-            : 1.0;
+        ? 0.97
+        : 1.0;
     final opacity = isOtherSelected ? 0.6 : 1.0;
 
     // Couleurs theme-aware : la carte doit etre lisible dans les 2
@@ -763,8 +780,7 @@ class _TGameModePageState extends State<TGameModePage>
     // (aspect "carte posee sur table claire").
     final colors = TColors.of(context);
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
-    final cardBgColor =
-        isDarkTheme ? const Color(0xFF1E1E3A) : Colors.white;
+    final cardBgColor = isDarkTheme ? const Color(0xFF1E1E3A) : Colors.white;
     final cardBorderColor = isDarkTheme
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.08);
@@ -777,220 +793,75 @@ class _TGameModePageState extends State<TGameModePage>
     final fgSecondary = colors.textSecondary;
     final fgTertiary = colors.textTertiary;
 
-    return GestureDetector(
-      onTap: () => _selectMode(index),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        opacity: opacity,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: scale, end: scale),
+    return TvFocusable(
+      onActivate: () => _selectMode(index),
+      borderRadius: BorderRadius.circular(24),
+      autofocus: index == 0,
+      child: GestureDetector(
+        onTap: () => _selectMode(index),
+        child: AnimatedOpacity(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
-          builder: (context, scaleValue, child) {
-            return Transform.scale(
-              scale: scaleValue,
-              child: child,
-            );
-          },
-          child: ClipPath(
-            clipper: _PlayingCardClipper(),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              height: MediaQuery.of(context).size.height * 0.42,
-              decoration: BoxDecoration(
-                // --- FOND DE LA CARTE (theme-aware) ---
-                gradient: isSelected
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          gradientColors[0].withValues(alpha: 0.25),
-                          Colors.transparent,
-                        ],
-                      )
-                    : LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [cardBgColor, cardBgColor],
-                      ),
-                // --- BORDURE ---
-                border: Border.all(
-                  color: isSelected
-                      ? gradientColors[0].withValues(alpha: 0.5)
-                      : cardBorderColor,
-                  width: isSelected ? 1.5 : 1,
-                ),
-                // --- OMBRE EXTERNE (glow) ---
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: gradientColors[0].withValues(alpha: 0.25),
-                          blurRadius: 24,
-                          // Halo lumineux de 24px autour de la carte.
-                          offset: const Offset(0, 8),
+          opacity: opacity,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: scale, end: scale),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            builder: (context, scaleValue, child) {
+              return Transform.scale(scale: scaleValue, child: child);
+            },
+            child: ClipPath(
+              clipper: _PlayingCardClipper(),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                height: MediaQuery.of(context).size.height * 0.42,
+                decoration: BoxDecoration(
+                  // --- FOND DE LA CARTE (theme-aware) ---
+                  gradient: isSelected
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            gradientColors[0].withValues(alpha: 0.25),
+                            Colors.transparent,
+                          ],
+                        )
+                      : LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [cardBgColor, cardBgColor],
                         ),
-                      ]
-                    : [],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    // ===========================================
-                    // COIN SUPERIEUR : initiale + symbole
-                    // ===========================================
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title[0],
-                          style: GoogleFonts.rajdhani(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: isSelected
-                                ? gradientColors[0]
-                                : fg.withValues(alpha: 0.25),
+                  // --- BORDURE ---
+                  border: Border.all(
+                    color: isSelected
+                        ? gradientColors[0].withValues(alpha: 0.5)
+                        : cardBorderColor,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                  // --- OMBRE EXTERNE (glow) ---
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: gradientColors[0].withValues(alpha: 0.25),
+                            blurRadius: 24,
+                            // Halo lumineux de 24px autour de la carte.
+                            offset: const Offset(0, 8),
                           ),
-                        ),
-                        const Spacer(),
-                        Icon(
-                          icon,
-                          size: 16,
-                          color: isSelected
-                              ? gradientColors[0]
-                              : fg.withValues(alpha: 0.25),
-                        ),
-                      ],
-                    ),
-
-                    const Spacer(),
-
-                    // ===========================================
-                    // ICONE CENTRAL dans un cercle gradient
-                    // ===========================================
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      width: isSelected ? 58 : 50,
-                      height: isSelected ? 58 : 50,
-                      decoration: BoxDecoration(
-                        gradient: isSelected
-                            ? LinearGradient(colors: gradientColors)
-                            : null,
-                        color: isSelected
-                            ? null
-                            : fg.withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: gradientColors[0]
-                                      .withValues(alpha: 0.4),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : [],
-                      ),
-                      child: Icon(
-                        icon,
-                        size: isSelected ? 30 : 26,
-                        color: isSelected
-                            ? Colors.white
-                            : fgSecondary,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // ===========================================
-                    // TITRE DU MODE (SOLO / COOP)
-                    // ===========================================
-                    Text(
-                      title,
-                      style: GoogleFonts.rajdhani(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 4,
-                        // Quand selectionnee : titre pleinement visible (fg).
-                        // Sinon : attenue mais lisible (fgSecondary).
-                        color: isSelected ? fg : fgSecondary,
-                      ),
-                    ),
-
-                    const SizedBox(height: 2),
-
-                    // ===========================================
-                    // SOUS-TITRE (Mode Individuel / Mode Collectif)
-                    // ===========================================
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.exo2(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected ? accentColor : fgTertiary,
-                      ),
-                    ),
-
-                    const Spacer(),
-
-                    // ===========================================
-                    // DESCRIPTION
-                    // ===========================================
-                    Text(
-                      description,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.exo2(
-                        fontSize: 10,
-                        color: isSelected ? fgSecondary : fgTertiary,
-                        height: 1.3,
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    // ===========================================
-                    // CHECKMARK (apparait si selectionne)
-                    // ===========================================
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 300),
-                      opacity: isSelected ? 1.0 : 0.0,
-                      // Invisible si non selectionnee, visible si oui.
-                      child: AnimatedSlide(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutCubic,
-                        offset: isSelected
-                            ? Offset.zero
-                            // Position finale : en place.
-                            : const Offset(0, 0.5),
-                        // Position initiale : decale vers le bas.
-                        child: Icon(
-                          Icons.check_circle_rounded,
-                          color: gradientColors[0],
-                          size: 20,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    // ===========================================
-                    // COIN INFERIEUR : symbole + initiale inversee
-                    // ===========================================
-                    Row(
-                      children: [
-                        Icon(
-                          icon,
-                          size: 16,
-                          color: isSelected
-                              ? gradientColors[0]
-                              : fg.withValues(alpha: 0.25),
-                        ),
-                        const Spacer(),
-                        Transform.rotate(
-                          angle: pi,
-                          child: Text(
+                        ]
+                      : [],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      // ===========================================
+                      // COIN SUPERIEUR : initiale + symbole
+                      // ===========================================
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
                             title[0],
                             style: GoogleFonts.rajdhani(
                               fontSize: 20,
@@ -1000,10 +871,154 @@ class _TGameModePageState extends State<TGameModePage>
                                   : fg.withValues(alpha: 0.25),
                             ),
                           ),
+                          const Spacer(),
+                          Icon(
+                            icon,
+                            size: 16,
+                            color: isSelected
+                                ? gradientColors[0]
+                                : fg.withValues(alpha: 0.25),
+                          ),
+                        ],
+                      ),
+
+                      const Spacer(),
+
+                      // ===========================================
+                      // ICONE CENTRAL dans un cercle gradient
+                      // ===========================================
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        width: isSelected ? 58 : 50,
+                        height: isSelected ? 58 : 50,
+                        decoration: BoxDecoration(
+                          gradient: isSelected
+                              ? LinearGradient(colors: gradientColors)
+                              : null,
+                          color: isSelected ? null : fg.withValues(alpha: 0.08),
+                          shape: BoxShape.circle,
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: gradientColors[0].withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : [],
                         ),
-                      ],
-                    ),
-                  ],
+                        child: Icon(
+                          icon,
+                          size: isSelected ? 30 : 26,
+                          color: isSelected ? Colors.white : fgSecondary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // ===========================================
+                      // TITRE DU MODE (SOLO / COOP)
+                      // ===========================================
+                      Text(
+                        title,
+                        style: GoogleFonts.rajdhani(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 4,
+                          // Quand selectionnee : titre pleinement visible (fg).
+                          // Sinon : attenue mais lisible (fgSecondary).
+                          color: isSelected ? fg : fgSecondary,
+                        ),
+                      ),
+
+                      const SizedBox(height: 2),
+
+                      // ===========================================
+                      // SOUS-TITRE (Mode Individuel / Mode Collectif)
+                      // ===========================================
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.exo2(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? accentColor : fgTertiary,
+                        ),
+                      ),
+
+                      const Spacer(),
+
+                      // ===========================================
+                      // DESCRIPTION
+                      // ===========================================
+                      Text(
+                        description,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.exo2(
+                          fontSize: 10,
+                          color: isSelected ? fgSecondary : fgTertiary,
+                          height: 1.3,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // ===========================================
+                      // CHECKMARK (apparait si selectionne)
+                      // ===========================================
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 300),
+                        opacity: isSelected ? 1.0 : 0.0,
+                        // Invisible si non selectionnee, visible si oui.
+                        child: AnimatedSlide(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                          offset: isSelected
+                              ? Offset.zero
+                              // Position finale : en place.
+                              : const Offset(0, 0.5),
+                          // Position initiale : decale vers le bas.
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            color: gradientColors[0],
+                            size: 20,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 4),
+
+                      // ===========================================
+                      // COIN INFERIEUR : symbole + initiale inversee
+                      // ===========================================
+                      Row(
+                        children: [
+                          Icon(
+                            icon,
+                            size: 16,
+                            color: isSelected
+                                ? gradientColors[0]
+                                : fg.withValues(alpha: 0.25),
+                          ),
+                          const Spacer(),
+                          Transform.rotate(
+                            angle: pi,
+                            child: Text(
+                              title[0],
+                              style: GoogleFonts.rajdhani(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: isSelected
+                                    ? gradientColors[0]
+                                    : fg.withValues(alpha: 0.25),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1024,8 +1039,10 @@ class _TGameModePageState extends State<TGameModePage>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: AnimatedBuilder(
-        animation:
-            Listenable.merge([_buttonEntryController, _shimmerController]),
+        animation: Listenable.merge([
+          _buttonEntryController,
+          _shimmerController,
+        ]),
         // Reconstruit quand le bouton entre OU quand le shimmer avance.
         builder: (context, _) {
           // Si aucun mode n'est selectionne, on cache le bouton.
@@ -1058,122 +1075,126 @@ class _TGameModePageState extends State<TGameModePage>
     final neutralDark = colors.borderStrong;
     final neutralDarker = colors.borderDefault;
     final gradient = _selectedMode == 0
-        ? const LinearGradient(
-            colors: [Color(0xFFFF6B35), Color(0xFFF7C948)])
+        ? const LinearGradient(colors: [Color(0xFFFF6B35), Color(0xFFF7C948)])
         : _selectedMode == 1
-            ? const LinearGradient(
-                colors: [Color(0xFF42A5F5), Color(0xFF667EEA)])
-            : LinearGradient(colors: [neutralDark, neutralDarker]);
+        ? const LinearGradient(colors: [Color(0xFF42A5F5), Color(0xFF667EEA)])
+        : LinearGradient(colors: [neutralDark, neutralDarker]);
 
     // Couleur d'ombre selon le mode.
     final shadowColor = _selectedMode == 0
         ? TTheme.orange
         : _selectedMode == 1
-            ? TTheme.blue
-            : Colors.transparent;
+        ? TTheme.blue
+        : Colors.transparent;
 
-    return GestureDetector(
-      onTap: _selectedMode != null
-          ? () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const THomePage()),
-                // "pushReplacement" : remplace cette page par THomePage.
-                // L'utilisateur ne peut pas revenir ici avec "retour".
-              );
-            }
-          : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: _selectedMode != null
-              ? [
-                  BoxShadow(
-                    color: shadowColor.withValues(alpha: 0.35),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : [],
-        ),
-        child: ClipRRect(
-          // "ClipRRect" : decoupe le shimmer aux bords arrondis du bouton.
-          borderRadius: BorderRadius.circular(18),
-          child: Stack(
-            children: [
-              // --- CONTENU DU BOUTON (icone + texte) ---
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _selectedMode == 0
-                          ? Icons.play_arrow_rounded
-                          // Icone "play" pour le mode solo.
-                          : _selectedMode == 1
-                              ? Icons.qr_code_scanner_rounded
-                              // Icone "scanner" pour le mode coop.
-                              : Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _selectedMode == 0
-                          ? 'COMMENCER EN SOLO'
-                          : _selectedMode == 1
-                              ? 'LANCER LE SCAN'
-                              : 'CONTINUER',
-                      style: TTheme.buttonStyle(size: 14),
-                      // Police Rajdhani 700, 14px, blanc, letterSpacing 2.
-                    ),
-                  ],
-                ),
-              ),
+    final VoidCallback? continuer = _selectedMode != null
+        ? () {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const THomePage()),
+              // "pushReplacement" : remplace cette page par THomePage.
+              // L'utilisateur ne peut pas revenir ici avec "retour".
+            );
+          }
+        : null;
 
-              // --- SHIMMER (bande blanche qui balaye) ---
-              if (_selectedMode != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    // Le shimmer ne bloque pas les taps.
-                    child: AnimatedBuilder(
-                      animation: _shimmerController,
-                      builder: (context, _) {
-                        // Position de la bande : -1.0 a 2.0
-                        // pour qu'elle traverse tout le bouton.
-                        final dx = -1.0 + _shimmerController.value * 3.0;
-                        // A 0.0 : bande a -1.0 (hors ecran a gauche).
-                        // A 1.0 : bande a 2.0 (hors ecran a droite).
-                        return ShaderMask(
-                          shaderCallback: (bounds) {
-                            return LinearGradient(
-                              begin: Alignment(dx, 0),
-                              // Position de debut du degrade.
-                              end: Alignment(dx + 0.5, 0),
-                              // Position de fin (bande de 0.5 de large).
-                              colors: [
-                                Colors.transparent,
-                                Colors.white.withValues(alpha: 0.15),
-                                // Bande blanche a 15%.
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.5, 1.0],
-                            ).createShader(bounds);
-                          },
-                          blendMode: BlendMode.srcATop,
-                          // "srcATop" : le shader se melange par-dessus.
-                          child: Container(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            // Fond tres leger pour que le ShaderMask
-                            // ait quelque chose a colorer.
-                          ),
-                        );
-                      },
+    return TvFocusable(
+      onActivate: continuer,
+      borderRadius: BorderRadius.circular(18),
+      child: GestureDetector(
+        onTap: continuer,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          decoration: BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: _selectedMode != null
+                ? [
+                    BoxShadow(
+                      color: shadowColor.withValues(alpha: 0.35),
+                      blurRadius: 20,
+                      offset: const Offset(0, 6),
                     ),
+                  ]
+                : [],
+          ),
+          child: ClipRRect(
+            // "ClipRRect" : decoupe le shimmer aux bords arrondis du bouton.
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(
+              children: [
+                // --- CONTENU DU BOUTON (icone + texte) ---
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _selectedMode == 0
+                            ? Icons.play_arrow_rounded
+                            // Icone "play" pour le mode solo.
+                            : _selectedMode == 1
+                            ? Icons.qr_code_scanner_rounded
+                            // Icone "scanner" pour le mode coop.
+                            : Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _selectedMode == 0
+                            ? 'COMMENCER EN SOLO'
+                            : _selectedMode == 1
+                            ? 'LANCER LE SCAN'
+                            : 'CONTINUER',
+                        style: TTheme.buttonStyle(size: 14),
+                        // Police Rajdhani 700, 14px, blanc, letterSpacing 2.
+                      ),
+                    ],
                   ),
                 ),
-            ],
+
+                // --- SHIMMER (bande blanche qui balaye) ---
+                if (_selectedMode != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      // Le shimmer ne bloque pas les taps.
+                      child: AnimatedBuilder(
+                        animation: _shimmerController,
+                        builder: (context, _) {
+                          // Position de la bande : -1.0 a 2.0
+                          // pour qu'elle traverse tout le bouton.
+                          final dx = -1.0 + _shimmerController.value * 3.0;
+                          // A 0.0 : bande a -1.0 (hors ecran a gauche).
+                          // A 1.0 : bande a 2.0 (hors ecran a droite).
+                          return ShaderMask(
+                            shaderCallback: (bounds) {
+                              return LinearGradient(
+                                begin: Alignment(dx, 0),
+                                // Position de debut du degrade.
+                                end: Alignment(dx + 0.5, 0),
+                                // Position de fin (bande de 0.5 de large).
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.white.withValues(alpha: 0.15),
+                                  // Bande blanche a 15%.
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.5, 1.0],
+                              ).createShader(bounds);
+                            },
+                            blendMode: BlendMode.srcATop,
+                            // "srcATop" : le shader se melange par-dessus.
+                            child: Container(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              // Fond tres leger pour que le ShaderMask
+                              // ait quelque chose a colorer.
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1389,10 +1410,7 @@ class _AmbientParticlePainter extends CustomPainter {
   /// Sert d'horloge pour animer les positions.
   final double tick;
 
-  const _AmbientParticlePainter({
-    required this.particles,
-    required this.tick,
-  });
+  const _AmbientParticlePainter({required this.particles, required this.tick});
 
   @override
   void paint(Canvas canvas, Size size) {

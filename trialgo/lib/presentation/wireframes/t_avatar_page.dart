@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/spacing.dart';
 import 'package:trialgo/core/design_system/tokens/typography.dart';
@@ -28,7 +29,6 @@ import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/widgets/user_avatar.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-
 
 class TAvatarPage extends ConsumerStatefulWidget {
   const TAvatarPage({super.key});
@@ -110,8 +110,7 @@ class _TAvatarPageState extends ConsumerState<TAvatarPage> {
                 horizontal: TSpacing.xxl,
                 vertical: TSpacing.lg,
               ),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: TSpacing.lg,
                 crossAxisSpacing: TSpacing.lg,
@@ -121,15 +120,19 @@ class _TAvatarPageState extends ConsumerState<TAvatarPage> {
               itemBuilder: (context, index) {
                 final id = kAllAvatarIds[index];
                 final isSelected = _selected == id;
-                return GestureDetector(
-                  onTap: () => _onTapAvatar(id),
-                  child: Center(
-                    child: UserAvatar(
-                      avatarId: id,
-                      username: profile.username,
-                      size: 72,
-                      showHalo: isSelected,
-                      selected: isSelected,
+                return TvFocusable(
+                  onActivate: () => _onTapAvatar(id),
+                  borderRadius: BorderRadius.circular(40),
+                  child: GestureDetector(
+                    onTap: () => _onTapAvatar(id),
+                    child: Center(
+                      child: UserAvatar(
+                        avatarId: id,
+                        username: profile.username,
+                        size: 72,
+                        showHalo: isSelected,
+                        selected: isSelected,
+                      ),
                     ),
                   ),
                 );

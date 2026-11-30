@@ -107,6 +107,52 @@
     }
   }
 
+  // ---- Une CARTE, d'ou qu'elle vienne -------------------------
+  // Deux origines possibles pour une image de la page :
+  //   - un original embarque dans assets/, connu par son CODE ;
+  //   - une image publiee depuis le studio, connue par son URL.
+  // Les blocs qui manipulent des trios (eventail, regle, partie) ne
+  // veulent pas savoir laquelle : ils recoivent un objet unique
+  //   { cle, code, url, nom }
+  // ou `cle` sert a comparer deux cartes (le code pour un original,
+  // l'URL pour une image du studio).
+  function carteEmbarquee(code) {
+    return { cle: code, code: code, url: null, nom: nom(code) };
+  }
+
+  function carteStudio(element) {
+    var url = element && urlSure(element.image_url);
+    if (!url) return null;
+    var code = (element.code || '').trim();
+    return { cle: url, code: code, url: url, nom: (element.nom || '').trim() || code };
+  }
+
+  function poserCarte(figure, carte) {
+    poserIllu(figure, carte.code, carte.url, carte.nom);
+  }
+
+  function urlDeCarte(carte, largeur) {
+    return carte.url || visuel(carte.code, largeur);
+  }
+
+  // Une image est-elle prete a s'afficher sans clignoter ? On
+  // attend son decodage, avec un plafond : une image lente ou
+  // cassee ne doit jamais bloquer le reste.
+  function precharger(urls, plafond) {
+    return Promise.race([
+      Promise.all(urls.map(function (url) {
+        var image = new Image();
+        image.src = url;
+        return (image.decode ? image.decode() : Promise.resolve()).catch(function () {});
+      })),
+      new Promise(function (ok) { setTimeout(ok, plafond || 2500); })
+    ]);
+  }
+
+  function urlSure(url) {
+    return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
+  }
+
   function recuperer(chemin) {
     // AbortController : une API lente ne doit pas laisser la page
     // dans un etat d'attente indefini. Au bout de six secondes, on
@@ -548,6 +594,119 @@
     });
   }
 
+  // ---- Le defilement des trios publies depuis le studio --------
+  //
+  // L'eventail montre une fusion E + C = R. Quand le studio publie
+  // plusieurs trios, ils se succedent a la cadence choisie par
+  // l'administrateur (`defilement_ms`, une seconde par defaut, comme
+  // demande). Les trois cartes changent ENSEMBLE : montrer une
+  // emettrice d'un trio a cote du cable d'un autre afficherait une
+  // fausse equation pendant une fraction de seconde.
+  //
+  // CE QUI SUSPEND LE DEFILEMENT
+  // ----------------------------
+  //   - le bouton pause : un contenu qui bouge seul plus de cinq
+  //     secondes doit pouvoir etre arrete (WCAG 2.2.2). Il est aussi
+  //     la seule facon de prendre le temps d'observer un trio ;
+  //   - le hero hors de l'ecran, ou l'onglet en arriere-plan : rien
+  //     ne sert de changer des images que personne ne regarde ;
+  //   - « mouvement reduit » : le defilement demarre EN PAUSE. Le
+  //     bouton reste la pour qui veut le lancer.
+  //
+  // PAS DE CLIGNOTEMENT
+  // -------------------
+  // Les trois images du trio suivant sont decodees AVANT l'echange.
+  // Si elles ne sont pas pretes, le trio courant reste affiche un
+  // tour de plus : mieux vaut un rythme irregulier qu'un cadre vide.
+  var DEFILEMENT_PAR_DEFAUT = 1000;
+  var FONDU = 180; // ms, la moitie d'un echange (sortie puis entree)
+
+  function faireDefilerLesTrios(trios, intervalle) {
+    var eventail = document.getElementById('eventail');
+    if (!eventail || !trios.length) return;
+    var places = ['e', 'c', 'r'].map(function (role) {
+      return eventail.querySelector('.eventail__carte--' + role + ' .illu');
+    });
+    if (places.some(function (p) { return !p; })) return;
+
+    var legende = document.getElementById('eventail-legende');
+    var index = 0;
+    function afficher(i) {
+      var trio = trios[i];
+      [trio.e, trio.c, trio.r].forEach(function (carte, n) { poserCarte(places[n], carte); });
+      if (legende) {
+        legende.textContent = trio.e.nom && trio.c.nom && trio.r.nom
+          ? trio.e.nom + ' + ' + trio.c.nom + ' = ' + trio.r.nom
+          : '';
+      }
+    }
+    afficher(0);
+    if (trios.length < 2) return;
+
+    // -- Le bouton pause / lecture ---------------------------------
+    var enPause = sobre;
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'eventail__pause';
+    function majBouton() {
+      bouton.setAttribute('aria-pressed', String(enPause));
+      bouton.setAttribute('aria-label', enPause ? 'Reprendre le défilement des trios'
+                                                : 'Mettre en pause le défilement des trios');
+      bouton.textContent = enPause ? '▶' : '❚❚';
+    }
+    majBouton();
+    bouton.addEventListener('click', function () {
+      enPause = !enPause;
+      majBouton();
+      if (!enPause) programmer();
+    });
+    (eventail.parentNode || eventail).appendChild(bouton);
+
+    var visible = true;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entrees) {
+        visible = entrees[0].isIntersecting;
+        if (visible) programmer();
+      }).observe(eventail);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) programmer();
+    });
+
+    // Un seul minuteur a la fois : programmer() annule le precedent.
+    var minuteur = null;
+    var enCours = false;
+    function programmer() {
+      clearTimeout(minuteur);
+      if (enPause || !visible || document.hidden) return;
+      minuteur = setTimeout(suivant, intervalle);
+    }
+
+    function suivant() {
+      if (enCours || enPause || !visible || document.hidden) return;
+      enCours = true;
+      var prochain = (index + 1) % trios.length;
+      var trio = trios[prochain];
+      precharger([trio.e, trio.c, trio.r].map(function (c) { return urlDeCarte(c, 480); }), intervalle)
+        .then(function () {
+          // Pause demandee PENDANT le prechargement : le trio affiche
+          // au moment du clic est celui que le visiteur veut garder.
+          if (enPause) { enCours = false; return; }
+          eventail.classList.add('est-en-transition');
+          setTimeout(function () {
+            // Meme regle si la pause tombe pendant le fondu : on
+            // rallume le trio courant au lieu d'afficher le suivant.
+            if (!enPause) { index = prochain; afficher(index); }
+            eventail.classList.remove('est-en-transition');
+            enCours = false;
+            programmer();
+          }, sobre ? 0 : FONDU);
+        });
+    }
+
+    programmer();
+  }
+
   // ---- Le reflet : la lumiere suit la souris sur chaque carte --
   function monterLeReflet() {
     if (!souris || sobre) return;
@@ -588,6 +747,16 @@
       lecture: "Ici, aucun mot-clé commun : le lien est <strong>dans l'image</strong>, et nulle part ailleurs." }
   ];
 
+  // Les lecons reellement montrees. Au depart celles du fichier ; le
+  // studio peut les remplacer par ses trios (voir remplacerLecons).
+  // `html` distingue nos phrases CONSTANTES, qui portent du <strong>,
+  // de celles venues du studio, qui ne seront jamais interpretees.
+  var lecons = LECONS.map(function (l) {
+    return { e: carteEmbarquee(l.e), c: carteEmbarquee(l.c), r: carteEmbarquee(l.r),
+             lecture: l.lecture, html: true };
+  });
+  var regle = null; // l'interface du bloc, une fois monte
+
   function monterLaRegle() {
     var bloc = document.getElementById('fusion');
     var bouton = document.getElementById('relancer');
@@ -596,26 +765,50 @@
     if (!bloc || !bouton) return;
     var index = 0;
 
+    function poser(i) {
+      var lecon = lecons[i];
+      [['emettrice', lecon.e], ['cable', lecon.c], ['receptrice', lecon.r]].forEach(function (paire) {
+        var figure = bloc.querySelector('[data-role="' + paire[0] + '"]');
+        poserCarte(figure.querySelector('.illu'), paire[1]);
+        figure.querySelector('.regle__nom').textContent = paire[1].nom || paire[1].code || '';
+      });
+      // innerHTML UNIQUEMENT sur une chaine constante de ce fichier ;
+      // le texte du studio passe par textContent.
+      if (lecon.html) lecture.innerHTML = lecon.lecture;
+      else lecture.textContent = lecon.lecture;
+      legende.textContent = 'Fusion ' + (i + 1) + ' sur ' + lecons.length + ' · trios réels du deck';
+    }
+
     bouton.addEventListener('click', function () {
-      index = (index + 1) % LECONS.length;
-      var lecon = LECONS[index];
+      index = (index + 1) % lecons.length;
       bloc.classList.remove('est-active');
       void bloc.offsetWidth; // relance l'animation CSS
       bloc.classList.add('est-active');
       // 280 ms : le changement d'image tombe au moment ou les cartes
       // sont de profil, donc invisible.
-      setTimeout(function () {
-        [['emettrice', lecon.e], ['cable', lecon.c], ['receptrice', lecon.r]].forEach(function (paire) {
-          var figure = bloc.querySelector('[data-role="' + paire[0] + '"]');
-          poserIllu(figure.querySelector('.illu'), paire[1]);
-          figure.querySelector('.regle__nom').textContent = nom(paire[1]);
-        });
-        // innerHTML sur une chaine CONSTANTE de ce fichier, jamais
-        // sur une donnee venue de l'exterieur.
-        lecture.innerHTML = lecon.lecture;
-        legende.textContent = 'Fusion ' + (index + 1) + ' sur ' + LECONS.length + ' · trios réels du deck';
-      }, sobre ? 0 : 280);
+      var cible = index;
+      setTimeout(function () { poser(cible); }, sobre ? 0 : 280);
     });
+
+    regle = {
+      remplacer: function (nouvelles) {
+        lecons = nouvelles;
+        index = 0;
+        poser(0);
+      }
+    };
+  }
+
+  // Les trios du studio deviennent les lecons de la regle. Sans
+  // phrase fournie, on enonce simplement l'equation.
+  function remplacerLecons(trios) {
+    if (!regle || !trios.length) return;
+    regle.remplacer(trios.map(function (t) {
+      var lecture = t.lecture ||
+        ((t.e.nom || '?') + ' donne la forme, ' + (t.c.nom || '?') +
+         ' la transforme : ' + (t.r.nom || '?') + ' hérite des deux.');
+      return { e: t.e, c: t.c, r: t.r, lecture: lecture, html: false };
+    }));
   }
 
   // ===========================================================
@@ -655,6 +848,46 @@
   var MANCHES = 5;
   var SECONDES = 20;
 
+  // Les trios et les leurres reellement joues. Au depart ceux du
+  // fichier ; le studio peut les remplacer (remplacerPartie) des
+  // qu'il publie assez de trios pour une partie interessante.
+  var triosDemo = TRIOS.map(function (t) { return t.map(carteEmbarquee); });
+  var piocheDemo = CODES.map(carteEmbarquee);
+  var MIN_TRIOS_DEMO = 3;
+
+  // Les leurres d'un trio : toute carte de la pioche SAUF
+  //   - les trois cartes du trio ;
+  //   - la receptrice d'un AUTRE trio qui a les memes deux parents.
+  // Le second cas ne peut pas arriver avec le referentiel (une
+  // fusion est injective), mais des trios saisis dans le studio ne
+  // sont garantis par rien : deux bonnes reponses rendraient la
+  // manche injouable.
+  function leurresPour(trio) {
+    var exclues = trio.map(function (c) { return c.cle; });
+    triosDemo.forEach(function (autre) {
+      if (autre[0].cle === trio[0].cle && autre[1].cle === trio[1].cle) exclues.push(autre[2].cle);
+    });
+    return melanger(piocheDemo.filter(function (c) {
+      return exclues.indexOf(c.cle) === -1;
+    })).slice(0, 3);
+  }
+
+  // Les trios du studio deviennent les manches de la demonstration,
+  // et toutes leurs cartes (plus la galerie) la pioche des leurres.
+  function remplacerPartie(trios, autresCartes) {
+    if (trios.length < MIN_TRIOS_DEMO) return;
+    var vues = {};
+    var pioche = [];
+    trios.forEach(function (t) { [t.e, t.c, t.r].forEach(ajouter); });
+    autresCartes.forEach(ajouter);
+    function ajouter(c) { if (c && !vues[c.cle]) { vues[c.cle] = true; pioche.push(c); } }
+    // Il faut trois leurres par manche : sinon, on garde la partie
+    // embarquee, qui en a toujours assez.
+    if (pioche.length < 6) return;
+    triosDemo = trios.map(function (t) { return [t.e, t.c, t.r]; });
+    piocheDemo = pioche;
+  }
+
   function monterLaPartie() {
     var jeu = document.getElementById('jeu');
     if (!jeu) return;
@@ -684,7 +917,8 @@
 
     function nouvellePartie() {
       etat = {
-        trios: melanger(TRIOS).slice(0, MANCHES),
+        trios: melanger(triosDemo).slice(0, MANCHES),
+        manches: Math.min(MANCHES, triosDemo.length),
         manche: 0, score: 0, serie: 0, justes: 0,
         reponse: null, restant: SECONDES, depart: 0, repondu: false
       };
@@ -698,32 +932,32 @@
       etat.repondu = false;
       etat.restant = SECONDES;
 
-      // Trois leurres, tires hors des trois cartes de la manche.
-      var leurres = melanger(CODES.filter(function (c) {
-        return trio.indexOf(c) === -1;
-      })).slice(0, 3);
-      var options = melanger(leurres.concat(trio[2]));
+      // Trois leurres, jamais une seconde bonne reponse.
+      var options = melanger(leurresPour(trio).concat([trio[2]]));
 
       jeu.classList.remove('est-repondu', 'est-gagne');
       el.mystere.classList.remove('est-revele');
       el.consigne.className = 'jeu__consigne';
       el.consigne.textContent = 'Quelle carte naît de cette fusion ?';
-      poserIllu(el.e, trio[0]);
-      poserIllu(el.c, trio[1]);
+      poserCarte(el.e, trio[0]);
+      poserCarte(el.c, trio[1]);
 
       el.choix.forEach(function (bouton, i) {
+        var carte = options[i];
+        bouton.hidden = !carte;
+        if (!carte) return;
         bouton.disabled = false;
         bouton.classList.remove('est-juste', 'est-faux');
-        bouton.setAttribute('data-code', options[i]);
-        bouton.setAttribute('aria-label', 'Choix ' + (i + 1) + ' : carte ' + nom(options[i]));
-        poserIllu(bouton.querySelector('.illu'), options[i]);
+        bouton.setAttribute('data-cle', carte.cle);
+        bouton.setAttribute('aria-label', 'Choix ' + (i + 1) + ' : carte ' + (carte.nom || carte.code));
+        poserCarte(bouton.querySelector('.illu'), carte);
       });
       // La face cachee ne prend la reponse qu'APRES le retournement
       // de la manche precedente : sinon le dos laisserait voir, une
       // fraction de seconde, la bonne carte de la manche suivante.
-      setTimeout(function () { poserIllu(el.r, trio[2]); }, sobre ? 0 : 450);
+      setTimeout(function () { poserCarte(el.r, trio[2]); }, sobre ? 0 : 450);
 
-      el.manche.textContent = (etat.manche + 1) + ' / ' + MANCHES;
+      el.manche.textContent = (etat.manche + 1) + ' / ' + etat.manches;
       afficherCompteurs();
       prechargerSuivante();
       demarrerChrono();
@@ -734,7 +968,7 @@
     function prechargerSuivante() {
       var suivante = etat.trios[etat.manche + 1];
       if (!suivante) return;
-      suivante.forEach(function (code) { (new Image()).src = visuel(code, 480); });
+      suivante.forEach(function (carte) { (new Image()).src = urlDeCarte(carte, 480); });
     }
 
     function afficherCompteurs() {
@@ -769,12 +1003,12 @@
       etat.repondu = true;
       cancelAnimationFrame(minuteur);
 
-      var choisi = bouton ? bouton.getAttribute('data-code') : null;
-      var juste = choisi === etat.reponse;
+      var choisi = bouton ? bouton.getAttribute('data-cle') : null;
+      var juste = choisi === etat.reponse.cle;
       jeu.classList.add('est-repondu');
       el.choix.forEach(function (b) {
         b.disabled = true;
-        if (b.getAttribute('data-code') === etat.reponse) b.classList.add('est-juste');
+        if (b.getAttribute('data-cle') === etat.reponse.cle) b.classList.add('est-juste');
       });
       el.mystere.classList.add('est-revele');
 
@@ -784,31 +1018,31 @@
         etat.serie++;
         jeu.classList.add('est-gagne');
         el.consigne.className = 'jeu__consigne est-juste';
-        el.consigne.textContent = 'Fusion trouvée : ' + nom(etat.reponse) + '.';
+        el.consigne.textContent = 'Fusion trouvée : ' + (etat.reponse.nom || etat.reponse.code) + '.';
       } else {
         etat.serie = 0;
         if (bouton) bouton.classList.add('est-faux');
         el.consigne.className = 'jeu__consigne est-faux';
         el.consigne.textContent = (bouton ? 'Raté' : 'Temps écoulé') +
-          ' : la réponse était ' + nom(etat.reponse) + '.';
+          ' : la réponse était ' + (etat.reponse.nom || etat.reponse.code) + '.';
       }
       afficherCompteurs();
 
       // Le temps de voir la bonne carte se retourner, puis la suite.
       setTimeout(function () {
         etat.manche++;
-        if (etat.manche < MANCHES) poserManche(); else terminer();
+        if (etat.manche < etat.manches) poserManche(); else terminer();
       }, juste ? 1500 : 2300);
     }
 
     function terminer() {
       var j = etat.justes;
       el.finScore.textContent = Math.round(etat.score);
-      el.finTitre.textContent = j === MANCHES ? 'Œil de lynx.' :
+      el.finTitre.textContent = j === etat.manches ? 'Œil de lynx.' :
                                 j >= 3 ? 'Bien vu.' :
                                 j >= 1 ? 'Ça vient.' : "L'œil s'entraîne.";
       el.finTexte.textContent = j + ' fusion' + (j > 1 ? 's' : '') + ' trouvée' + (j > 1 ? 's' : '') +
-        ' sur ' + MANCHES + '. Le deck complet en compte 46, sur cinq distances.';
+        ' sur ' + etat.manches + '. Le deck complet en compte bien plus, sur cinq distances.';
       el.fin.hidden = false;
       el.rejouer.focus({ preventScroll: true });
     }
@@ -947,12 +1181,44 @@
   // l'appareil est deja un Android. Dans ce sens, un visiteur sans
   // script voit un QR de trop (sans gravite) plutot qu'un pont
   // manquant (qui lui couterait le parcours).
+  //
+  // UNE TELEVISION
+  // --------------
+  // Le navigateur d'une Android TV / Google TV n'a le plus souvent
+  // aucun gestionnaire de telechargement : un clic sur le bouton APK
+  // n'y produit RIEN, sans message. C'etait le « ça ne marche pas sur
+  // la télévision ». Sur une TV, le parcours « Downloader » (bloc
+  // #tele, present dans le HTML pour tous) passe donc AVANT le bouton,
+  // en grand. Le bouton reste : certains navigateurs TV savent
+  // telecharger, et il ne coute rien de le laisser.
+  //
+  // La detection lit le user-agent : les TV s'y annoncent par des
+  // marqueurs connus (Android TV, Google TV, BRAVIA, AFT pour les
+  // Fire TV, SMART-TV...). Une TV non reconnue garde la page normale,
+  // ou le bloc TV est de toute facon visible.
+  var MARQUEURS_TV = /\b(android ?tv|google ?tv|smart-?tv|bravia|aft[a-z0-9]*|crkey|hbbtv|netcast|tizen|webos|mibox|shield android tv)\b|\btv\b/i;
+
   function adapterAuTerminal() {
-    var marque = (navigator.userAgentData && navigator.userAgentData.platform) ||
-                 navigator.userAgent || '';
-    if (!/android/i.test(marque)) return;
+    var ua = navigator.userAgent || '';
+    var marque = (navigator.userAgentData && navigator.userAgentData.platform) || ua;
+    var tv = MARQUEURS_TV.test(ua);
     var pont = document.getElementById('pont');
     var bouton = document.getElementById('bouton-apk');
+
+    if (tv) {
+      // Le QR code sert a passer d'un ordinateur a un telephone ; sur
+      // une TV il enverrait l'APK sur le telephone, pas sur la TV.
+      if (pont) pont.remove();
+      var bloc = document.getElementById('tele');
+      var actions = document.querySelector('.telecharger__actions');
+      if (bloc && actions && actions.parentNode) {
+        bloc.classList.add('est-tv');
+        actions.parentNode.insertBefore(bloc, actions);
+      }
+      return;
+    }
+
+    if (!/android/i.test(marque)) return;
     if (pont) pont.remove();
     if (bouton) bouton.lastChild.textContent = ' Installer sur cet appareil';
   }
@@ -975,10 +1241,6 @@
   // images acceptees seulement en http(s) -- le serveur le verifie
   // deja, on ne s'en remet pas a lui seul.
   // ===========================================================
-  function urlSure(url) {
-    return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
-  }
-
   function lire(objet, chemin) {
     return chemin.split('.').reduce(function (o, cle) {
       return o && typeof o === 'object' ? o[cle] : undefined;
@@ -1011,62 +1273,101 @@
     return figure;
   }
 
-  function appliquerGalerie(galerie) {
-    var elements = (Array.isArray(galerie) ? galerie : [])
-      .map(function (g) {
-        return g && { url: urlSure(g.image_url), nom: (g.nom || '').trim(), code: (g.code || '').trim() };
-      })
-      .filter(function (g) { return g && g.url; });
-    if (!elements.length) return;
+  // Une liste d'images du studio -> des cartes propres. Toute entree
+  // sans URL http(s) valable est ecartee, sans bruit.
+  function cartesDe(liste) {
+    return (Array.isArray(liste) ? liste : []).map(carteStudio).filter(Boolean);
+  }
 
-    // -- L'eventail : les trois premieres images ------------------
-    if (elements.length >= 3) {
-      ['e', 'c', 'r'].forEach(function (role, i) {
-        var figure = document.querySelector('.eventail__carte--' + role + ' .illu');
-        poserIllu(figure, elements[i].code, elements[i].url, elements[i].nom || elements[i].code);
-      });
-    }
+  function triosDe(liste) {
+    return (Array.isArray(liste) ? liste : []).map(function (t) {
+      if (!t || typeof t !== 'object') return null;
+      var e = carteStudio(t.emettrice), c = carteStudio(t.cable), r = carteStudio(t.receptrice);
+      if (!e || !c || !r) return null;
+      var lecture = typeof t.lecture === 'string' ? t.lecture.trim() : '';
+      return { e: e, c: c, r: r, lecture: lecture };
+    }).filter(Boolean);
+  }
 
-    // -- Le bandeau : la galerie repartie sur deux rangees ---------
+  // -- Le bandeau : la liste repartie sur deux rangees ------------
+  function appliquerBandeau(elements) {
     var rangees = document.querySelectorAll('[data-cms="galerie-rangee"]');
-    if (rangees.length === 2 && elements.length >= 4) {
-      var moitie = Math.ceil(elements.length / 2);
-      [elements.slice(0, moitie), elements.slice(moitie)].forEach(function (lot, i) {
-        var rangee = rangees[i];
-        rangee.textContent = '';
-        // Trop peu d'images pour remplir la largeur : on repete le
-        // lot jusqu'a au moins dix, sinon la boucle laisserait un trou.
-        var plein = lot.slice();
-        while (plein.length < 10) plein = plein.concat(lot);
-        plein.forEach(function (g) { rangee.appendChild(decor(figureIllu(g))); });
-        var copie = document.createElement('div');
-        copie.style.display = 'contents';
-        copie.setAttribute('aria-hidden', 'true');
-        plein.forEach(function (g) { copie.appendChild(decor(figureIllu(g))); });
-        rangee.appendChild(copie);
-      });
+    if (rangees.length !== 2 || elements.length < 4) return;
+    var moitie = Math.ceil(elements.length / 2);
+    [elements.slice(0, moitie), elements.slice(moitie)].forEach(function (lot, i) {
+      var rangee = rangees[i];
+      rangee.textContent = '';
+      // Trop peu d'images pour remplir la largeur : on repete le
+      // lot jusqu'a au moins dix, sinon la boucle laisserait un trou.
+      var plein = lot.slice();
+      while (plein.length < 10) plein = plein.concat(lot);
+      plein.forEach(function (g) { rangee.appendChild(decor(figureIllu(g))); });
+      var copie = document.createElement('div');
+      copie.style.display = 'contents';
+      copie.setAttribute('aria-hidden', 'true');
+      plein.forEach(function (g) { copie.appendChild(decor(figureIllu(g))); });
+      rangee.appendChild(copie);
+    });
+  }
+
+  // -- La grille du deck ------------------------------------------
+  function appliquerDeck(elements) {
+    var grille = document.getElementById('grille-deck');
+    if (!grille || !elements.length) return;
+    grille.textContent = '';
+    elements.forEach(function (g) {
+      var li = document.createElement('li');
+      var bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'vignette';
+      bouton.setAttribute('data-curseur', 'Voir');
+      bouton.setAttribute('data-code', g.code);
+      bouton.setAttribute('data-url', g.url);
+      bouton.setAttribute('data-nom', g.nom || g.code);
+      bouton.appendChild(figureIllu(g));
+      li.appendChild(bouton);
+      grille.appendChild(li);
+    });
+    var plus = document.getElementById('deck-plus');
+    if (plus) plus.hidden = true;
+  }
+
+  // -- Les cartes posees sur la table du mode collectif -----------
+  function appliquerCollectif(elements) {
+    var images = document.querySelectorAll('#collectif .table img');
+    elements.slice(0, images.length).forEach(function (g, i) {
+      images[i].src = g.url;
+    });
+  }
+
+  // ZONE PAR ZONE, chacune avec son repli (voir le tableau du
+  // contrat dans app/site/schemas.py) :
+  //   eventail   trios, sinon galerie[0..2], sinon le HTML
+  //   regle      trios, sinon les fusions de ce fichier
+  //   partie     trios (3 au moins), sinon les trios embarques
+  //   bandeau    bandeau, sinon galerie, sinon le HTML
+  //   deck       galerie, sinon le HTML
+  //   collectif  collectif, sinon les cartes imprimees du HTML
+  function appliquerImages(contenu) {
+    var galerie = cartesDe(contenu.galerie);
+    var bandeau = cartesDe(contenu.bandeau);
+    var trios = triosDe(contenu.trios);
+
+    if (trios.length) {
+      var intervalle = typeof contenu.defilement_ms === 'number'
+        ? Math.min(20000, Math.max(500, contenu.defilement_ms))
+        : DEFILEMENT_PAR_DEFAUT;
+      faireDefilerLesTrios(trios, intervalle);
+      remplacerLecons(trios);
+      remplacerPartie(trios, galerie.concat(bandeau));
+    } else if (galerie.length >= 3) {
+      // Document publie avant l'arrivee des trios : meme rendu qu'avant.
+      faireDefilerLesTrios([{ e: galerie[0], c: galerie[1], r: galerie[2] }], DEFILEMENT_PAR_DEFAUT);
     }
 
-    // -- La grille du deck ------------------------------------------
-    var grille = document.getElementById('grille-deck');
-    if (grille) {
-      grille.textContent = '';
-      elements.forEach(function (g) {
-        var li = document.createElement('li');
-        var bouton = document.createElement('button');
-        bouton.type = 'button';
-        bouton.className = 'vignette';
-        bouton.setAttribute('data-curseur', 'Voir');
-        bouton.setAttribute('data-code', g.code);
-        bouton.setAttribute('data-url', g.url);
-        bouton.setAttribute('data-nom', g.nom || g.code);
-        bouton.appendChild(figureIllu(g));
-        li.appendChild(bouton);
-        grille.appendChild(li);
-      });
-      var plus = document.getElementById('deck-plus');
-      if (plus) plus.hidden = true;
-    }
+    appliquerBandeau(bandeau.length ? bandeau : galerie);
+    appliquerDeck(galerie);
+    appliquerCollectif(cartesDe(contenu.collectif));
   }
 
   // Une image du bandeau est decorative : alt vide.
@@ -1081,7 +1382,7 @@
       var contenu = reponse && reponse.contenu;
       if (!contenu || typeof contenu !== 'object') return;
       appliquerTextes(contenu);
-      appliquerGalerie(contenu.galerie);
+      appliquerImages(contenu);
     }).catch(function () { /* Rien de publie, ou API injoignable. */ });
   }
 

@@ -23,6 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/api/api_config.dart';
 import 'package:trialgo/core/session/session_utilisateur.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
@@ -41,7 +42,6 @@ import 'package:trialgo/presentation/wireframes/t_forgot_password_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
 
-
 /// Ecran d'authentification refondu (login ou signup via toggle).
 class TAuthPage extends ConsumerStatefulWidget {
   const TAuthPage({super.key});
@@ -52,7 +52,6 @@ class TAuthPage extends ConsumerStatefulWidget {
 
 class _TAuthPageState extends ConsumerState<TAuthPage>
     with SingleTickerProviderStateMixin {
-
   /// Mode actuel : login (true) ou signup (false).
   bool _isLogin = true;
 
@@ -242,9 +241,7 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
               password: password,
             );
           }
-          await profileService.createProfile(
-            username: email.split('@').first,
-          );
+          await profileService.createProfile(username: email.split('@').first);
         }
       }
 
@@ -266,8 +263,11 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
       // le datasource throw avec le detail du backend.
       if (mounted) {
         final raw = e.toString().replaceFirst('Exception: ', '');
-        setState(() => _globalError =
-            ApiConfig.isFastApi ? _translateError(raw) : TLocale.of(context)('auth.error_network'));
+        setState(
+          () => _globalError = ApiConfig.isFastApi
+              ? _translateError(raw)
+              : TLocale.of(context)('auth.error_network'),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -321,8 +321,7 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
     int score = 0;
     if (pwd.length >= 6) score++;
     if (RegExp(r'\d').hasMatch(pwd)) score++;
-    if (RegExp(r'[a-z]').hasMatch(pwd) &&
-        RegExp(r'[A-Z]').hasMatch(pwd)) {
+    if (RegExp(r'[a-z]').hasMatch(pwd) && RegExp(r'[A-Z]').hasMatch(pwd)) {
       score++;
     }
     if (RegExp(r'[!@#$%^&*(),.?":{}|<>\-_+=]').hasMatch(pwd)) score++;
@@ -473,23 +472,17 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
       animation: _mascotFloat,
       builder: (context, child) {
         // Flottement leger +/- 4px.
-        final offset = Tween<double>(begin: -4, end: 4)
-            .chain(CurveTween(curve: TCurve.easeInOut))
-            .evaluate(_mascotFloat);
-        return Transform.translate(
-          offset: Offset(0, offset),
-          child: child,
-        );
+        final offset = Tween<double>(
+          begin: -4,
+          end: 4,
+        ).chain(CurveTween(curve: TCurve.easeInOut)).evaluate(_mascotFloat);
+        return Transform.translate(offset: Offset(0, offset), child: child);
       },
       child: Center(
         // Logo TRIALGO en hero de l'auth : c'est le premier ecran
         // brande que voit l'utilisateur, le logo est la signature
         // (la mascotte duo viendra en gameplay, pas ici).
-        child: Image.asset(
-          MockData.logo,
-          height: 110,
-          fit: BoxFit.contain,
-        ),
+        child: Image.asset(MockData.logo, height: 110, fit: BoxFit.contain),
       ),
     );
   }
@@ -534,24 +527,28 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
     final colors = TColors.of(context);
 
     return Expanded(
-      child: GestureDetector(
-        onTap: _isLoading ? null : onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: TDuration.quick,
-          curve: TCurve.standard,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            // Onglet actif : gradient primary + shadow.
-            // Onglet inactif : transparent (pour laisser voir le parent).
-            color: selected ? TColors.primary : Colors.transparent,
-            borderRadius: TRadius.mdAll,
-          ),
-          child: Text(
-            label,
-            style: TTypography.titleSm(
-              color: selected ? colors.textOnBrand : colors.textSecondary,
+      child: TvFocusable(
+        onActivate: _isLoading ? null : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: GestureDetector(
+          onTap: _isLoading ? null : onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: TDuration.quick,
+            curve: TCurve.standard,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              // Onglet actif : gradient primary + shadow.
+              // Onglet inactif : transparent (pour laisser voir le parent).
+              color: selected ? TColors.primary : Colors.transparent,
+              borderRadius: TRadius.mdAll,
+            ),
+            child: Text(
+              label,
+              style: TTypography.titleSm(
+                color: selected ? colors.textOnBrand : colors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -596,10 +593,7 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
         // Label (vide si score 0).
         SizedBox(
           width: 52, // largeur fixe pour eviter le "saut" au changement.
-          child: Text(
-            label,
-            style: TTypography.labelMd(color: color),
-          ),
+          child: Text(label, style: TTypography.labelMd(color: color)),
         ),
       ],
     );

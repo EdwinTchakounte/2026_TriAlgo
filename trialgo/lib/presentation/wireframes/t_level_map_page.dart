@@ -24,6 +24,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/elevation.dart';
 import 'package:trialgo/core/design_system/tokens/motion.dart';
@@ -38,7 +39,6 @@ import 'package:trialgo/presentation/wireframes/t_game_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
 
-
 // =============================================================
 // MODELE INTERNE : entree de la serpentine
 // =============================================================
@@ -49,8 +49,8 @@ class _PathNode {
   final _NodeKind kind;
   final int levelNumber;
   final int distance;
-  final int indexInDistance;   // 1-based dans la zone (Partie X / Y)
-  final int totalInDistance;   // nombre total de niveaux dans cette zone
+  final int indexInDistance; // 1-based dans la zone (Partie X / Y)
+  final int totalInDistance; // nombre total de niveaux dans cette zone
   final bool completed;
   final bool current;
   final bool locked;
@@ -63,16 +63,16 @@ class _PathNode {
   final String? imageUrl;
 
   const _PathNode.zone({required this.zoneLabel, required this.zoneColor})
-      : kind = _NodeKind.zoneBanner,
-        levelNumber = 0,
-        distance = 0,
-        indexInDistance = 0,
-        totalInDistance = 0,
-        completed = false,
-        current = false,
-        locked = false,
-        stars = 0,
-        imageUrl = null;
+    : kind = _NodeKind.zoneBanner,
+      levelNumber = 0,
+      distance = 0,
+      indexInDistance = 0,
+      totalInDistance = 0,
+      completed = false,
+      current = false,
+      locked = false,
+      stars = 0,
+      imageUrl = null;
 
   const _PathNode.level({
     required this.levelNumber,
@@ -85,10 +85,9 @@ class _PathNode {
     required this.stars,
     required this.zoneColor,
     this.imageUrl,
-  })  : kind = _NodeKind.level,
-        zoneLabel = '';
+  }) : kind = _NodeKind.level,
+       zoneLabel = '';
 }
-
 
 // =============================================================
 // COULEURS DE ZONE (pastel soft, kid-friendly)
@@ -103,7 +102,6 @@ const Color _zoneColorD3 = Color(0xFFA9A3E5);
 const Color _zoneColorD4 = Color(0xFFFF8F87);
 const Color _zoneColorD5 = Color(0xFF7AB6FF);
 
-
 // =============================================================
 // WIDGET : TLevelMapPage
 // =============================================================
@@ -117,7 +115,6 @@ class TLevelMapPage extends ConsumerStatefulWidget {
 
 class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
     with SingleTickerProviderStateMixin {
-
   final _scroll = ScrollController();
 
   /// Pulse du niveau courant (boucle infinie 1.5s reverse).
@@ -146,8 +143,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
     if (!_scroll.hasClients) return;
     final profile = ref.read(profileProvider);
     // ~170px par carte (y compris connecteur) + ~80px par banniere.
-    final targetOffset =
-        (profile.level - 1) * 170.0 + 80.0 - 200.0;
+    final targetOffset = (profile.level - 1) * 170.0 + 80.0 - 200.0;
     _scroll.animateTo(
       targetOffset.clamp(0.0, _scroll.position.maxScrollExtent),
       duration: const Duration(milliseconds: 600),
@@ -175,10 +171,9 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       final zoneColor = _zoneColorForDistance(k);
 
       // Banniere de debut de zone.
-      result.add(_PathNode.zone(
-        zoneLabel: _zoneLabelFor(k, tr),
-        zoneColor: zoneColor,
-      ));
+      result.add(
+        _PathNode.zone(zoneLabel: _zoneLabelFor(k, tr), zoneColor: zoneColor),
+      );
 
       // Niveaux de cette zone avec info "Partie X / Y".
       for (int i = 0; i < nbTables; i++) {
@@ -198,18 +193,20 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
           imageUrl = table.first.cardC.imageUrl;
         }
 
-        result.add(_PathNode.level(
-          levelNumber: lvl,
-          distance: k,
-          indexInDistance: i + 1,
-          totalInDistance: nbTables,
-          completed: completed,
-          current: current,
-          locked: locked,
-          stars: stars,
-          zoneColor: zoneColor,
-          imageUrl: imageUrl,
-        ));
+        result.add(
+          _PathNode.level(
+            levelNumber: lvl,
+            distance: k,
+            indexInDistance: i + 1,
+            totalInDistance: nbTables,
+            completed: completed,
+            current: current,
+            locked: locked,
+            stars: stars,
+            zoneColor: zoneColor,
+            imageUrl: imageUrl,
+          ),
+        );
         levelCounter++;
       }
     }
@@ -280,18 +277,17 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: TSpacing.md),
-          child: Center(child: _buildProgressBadge(
-            completed: completedCount,
-            total: levelsOnly.length,
-          )),
+          child: Center(
+            child: _buildProgressBadge(
+              completed: completedCount,
+              total: levelsOnly.length,
+            ),
+          ),
         ),
       ],
       child: ListView.builder(
         controller: _scroll,
-        padding: const EdgeInsets.only(
-          top: TSpacing.md,
-          bottom: TSpacing.huge,
-        ),
+        padding: const EdgeInsets.only(top: TSpacing.md, bottom: TSpacing.huge),
         itemCount: path.length,
         itemBuilder: (context, index) {
           final node = path[index];
@@ -339,8 +335,11 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.emoji_events_rounded,
-              color: TColors.primaryVariant, size: 14),
+          const Icon(
+            Icons.emoji_events_rounded,
+            color: TColors.primaryVariant,
+            size: 14,
+          ),
           const SizedBox(width: TSpacing.xs),
           Text(
             '$completed/$total',
@@ -397,8 +396,11 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                       ),
                     ],
                   ),
-                  child: Icon(Icons.map_outlined,
-                      size: 18, color: node.zoneColor),
+                  child: Icon(
+                    Icons.map_outlined,
+                    size: 18,
+                    color: node.zoneColor,
+                  ),
                 ),
                 const SizedBox(height: TSpacing.xs),
                 Text(
@@ -467,59 +469,57 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
     // ~-5° a +5° (en radians : -0.09 a +0.09).
     final tiltRad = ((indexInPath * 17) % 11 - 5) * 0.018;
 
-    return GestureDetector(
-      onTap: () => _handleLevelTap(node),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        // Conteneur plus grand pour accueillir mascotte et ombre
-        // debordante sans clip.
-        width: 140,
-        height: 170,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            // --- Etoiles au-dessus (completed) ---
-            if (node.completed)
-              Positioned(
-                top: 0,
-                child: _buildStars(node.stars),
-              ),
+    return TvFocusable(
+      onActivate: () => _handleLevelTap(node),
+      borderRadius: BorderRadius.circular(20),
+      child: GestureDetector(
+        onTap: () => _handleLevelTap(node),
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          // Conteneur plus grand pour accueillir mascotte et ombre
+          // debordante sans clip.
+          width: 140,
+          height: 170,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              // --- Etoiles au-dessus (completed) ---
+              if (node.completed)
+                Positioned(top: 0, child: _buildStars(node.stars)),
 
-            // --- La carte inclinee ---
-            Positioned(
-              top: 16,
-              child: AnimatedBuilder(
-                animation: _pulse,
-                builder: (context, child) {
-                  final pulseScale = node.current
-                      ? 1.0 + 0.04 * _pulse.value
-                      : 1.0;
-                  return Transform.rotate(
-                    angle: tiltRad,
-                    child: Transform.scale(
-                      scale: pulseScale,
-                      child: child,
-                    ),
-                  );
-                },
-                child: _buildCardContent(node),
-              ),
-            ),
-
-            // --- Mascot sur niveau courant ---
-            if (node.current)
+              // --- La carte inclinee ---
               Positioned(
-                top: -4,
-                right: -8,
-                child: Image.asset(
-                  MockData.mascotDuo,
-                  width: 54,
-                  height: 54,
-                  fit: BoxFit.contain,
+                top: 16,
+                child: AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (context, child) {
+                    final pulseScale = node.current
+                        ? 1.0 + 0.04 * _pulse.value
+                        : 1.0;
+                    return Transform.rotate(
+                      angle: tiltRad,
+                      child: Transform.scale(scale: pulseScale, child: child),
+                    );
+                  },
+                  child: _buildCardContent(node),
                 ),
               ),
-          ],
+
+              // --- Mascot sur niveau courant ---
+              if (node.current)
+                Positioned(
+                  top: -4,
+                  right: -8,
+                  child: Image.asset(
+                    MockData.mascotDuo,
+                    width: 54,
+                    height: 54,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -576,8 +576,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
         ),
         child: ClipRRect(
           // ClipRRect masque l'image au coin arrondi interieur.
-          borderRadius:
-              const BorderRadius.all(Radius.circular(TRadius.md)),
+          borderRadius: const BorderRadius.all(Radius.circular(TRadius.md)),
           child: Container(
             width: 108,
             height: 138,
@@ -597,26 +596,34 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                     children: [
                       Text(
                         'D${node.distance}',
-                        style: TTypography.labelSm(color: stripTextColor)
-                            .copyWith(fontWeight: FontWeight.w800),
+                        style: TTypography.labelSm(
+                          color: stripTextColor,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                       if (node.current)
-                        const Icon(Icons.play_arrow_rounded,
-                            color: Colors.white, size: 14)
+                        const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 14,
+                        )
                       else if (node.completed)
-                        const Icon(Icons.check_rounded,
-                            color: Colors.white, size: 14)
+                        const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 14,
+                        )
                       else
-                        Icon(Icons.lock_rounded,
-                            color: colors.textTertiary, size: 12),
+                        Icon(
+                          Icons.lock_rounded,
+                          color: colors.textTertiary,
+                          size: 12,
+                        ),
                     ],
                   ),
                 ),
 
                 // --- Image centrale (receptrice representative) ---
-                Expanded(
-                  child: _buildCardImage(node, colors),
-                ),
+                Expanded(child: _buildCardImage(node, colors)),
 
                 // --- Bande inferieure : numero + Partie X/Y ---
                 Container(
@@ -625,16 +632,15 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                     vertical: 4,
                     horizontal: 6,
                   ),
-                  decoration: BoxDecoration(
-                    color: stripColor,
-                  ),
+                  decoration: BoxDecoration(color: stripColor),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'N${node.levelNumber}',
-                        style: TTypography.labelSm(color: stripTextColor)
-                            .copyWith(fontWeight: FontWeight.w800),
+                        style: TTypography.labelSm(
+                          color: stripTextColor,
+                        ).copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
                         '${node.indexInDistance}/${node.totalInDistance}',
@@ -663,8 +669,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       return Container(
         color: colors.bgSunken,
         alignment: Alignment.center,
-        child: Icon(Icons.lock_rounded,
-            color: colors.textTertiary, size: 30),
+        child: Icon(Icons.lock_rounded, color: colors.textTertiary, size: 30),
       );
     }
 
@@ -706,16 +711,17 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
           errorWidget: (_, _, _) => Container(
             color: colors.bgRaised,
             alignment: Alignment.center,
-            child: Icon(Icons.image_outlined,
-                color: colors.textTertiary, size: 24),
+            child: Icon(
+              Icons.image_outlined,
+              color: colors.textTertiary,
+              size: 24,
+            ),
           ),
         ),
         if (node.completed)
           // Tint dore tres subtil pour marquer "deja fait", mais image
           // reste lisible.
-          Container(
-            color: TColors.primaryVariant.withValues(alpha: 0.15),
-          ),
+          Container(color: TColors.primaryVariant.withValues(alpha: 0.15)),
         if (node.current)
           // Glow discret haut -> bas pour attirer l'oeil sur le niveau
           // courant sans masquer l'image (gradient top->transparent).
@@ -748,9 +754,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
           child: Icon(
             isFilled ? Icons.star_rounded : Icons.star_outline_rounded,
             size: 16,
-            color: isFilled
-                ? TColors.primaryVariant
-                : colors.borderStrong,
+            color: isFilled ? TColors.primaryVariant : colors.borderStrong,
             shadows: isFilled
                 ? [
                     BoxShadow(
@@ -777,8 +781,9 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('levelmap.unlock_hint')
-                .replaceAll('{n}', '${node.levelNumber - 1}'),
+            tr(
+              'levelmap.unlock_hint',
+            ).replaceAll('{n}', '${node.levelNumber - 1}'),
           ),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
@@ -788,13 +793,10 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TGamePage(level: node.levelNumber),
-      ),
+      MaterialPageRoute(builder: (_) => TGamePage(level: node.levelNumber)),
     );
   }
 }
-
 
 // =============================================================
 // PAINTER : ligne pointillee verticale (connecteur inter-cartes)

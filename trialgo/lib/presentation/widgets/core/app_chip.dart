@@ -28,11 +28,10 @@ import 'package:trialgo/core/design_system/tokens/motion.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
 import 'package:trialgo/core/design_system/tokens/spacing.dart';
 import 'package:trialgo/core/design_system/tokens/typography.dart';
-
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 
 /// Chip interactive de TRIALGO (selectable).
 class AppChip extends StatelessWidget {
-
   /// Texte affiche dans le chip.
   final String label;
 
@@ -74,42 +73,45 @@ class AppChip extends StatelessWidget {
       borderColor = colors.borderDefault;
     }
 
-    return GestureDetector(
-      onTap: enabled
-          ? () {
-              // Feedback haptique leger a la selection.
-              HapticFeedback.selectionClick();
-              onTap!();
-            }
-          : null,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: TDuration.quick,
-        curve: TCurve.standard,
-        padding: const EdgeInsets.symmetric(
-          horizontal: TSpacing.md,
-          vertical: TSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: const BorderRadius.all(Radius.circular(TRadius.full)),
-          border: Border.all(color: borderColor),
-        ),
-        // Opacite reduite si desactive, pour signaler l'inactivite.
-        child: Opacity(
-          opacity: enabled ? 1.0 : 0.5,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: fgColor),
-                const SizedBox(width: TSpacing.xs),
+    void activer() {
+      // Feedback haptique leger a la selection.
+      HapticFeedback.selectionClick();
+      onTap!();
+    }
+
+    // TvFocusable : sans lui, la puce est inatteignable a la
+    // telecommande (un GestureDetector ne prend pas le focus).
+    return TvFocusable(
+      onActivate: enabled ? activer : null,
+      borderRadius: const BorderRadius.all(Radius.circular(TRadius.full)),
+      child: GestureDetector(
+        onTap: enabled ? activer : null,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: TDuration.quick,
+          curve: TCurve.standard,
+          padding: const EdgeInsets.symmetric(
+            horizontal: TSpacing.md,
+            vertical: TSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: const BorderRadius.all(Radius.circular(TRadius.full)),
+            border: Border.all(color: borderColor),
+          ),
+          // Opacite reduite si desactive, pour signaler l'inactivite.
+          child: Opacity(
+            opacity: enabled ? 1.0 : 0.5,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: fgColor),
+                  const SizedBox(width: TSpacing.xs),
+                ],
+                Text(label, style: TTypography.labelLg(color: fgColor)),
               ],
-              Text(
-                label,
-                style: TTypography.labelLg(color: fgColor),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -13,11 +13,15 @@
 //
 // Organisation :
 //   - colonne gauche  : les textes (hero + cinq sections)
-//   - colonne droite  : la galerie d'images
+//   - colonne droite  : les IMAGES, zone par zone :
+//       1. les trios du haut de page (vraies fusions, qui defilent)
+//       2. la grille du deck (galerie)
+//       3. le bandeau defilant
+//       4. les cartes du mode collectif
 //   - barre du haut   : indicateur "non publie" + bouton Publier
 //
-// Sur un telephone, les deux colonnes s'empilent : la galerie
-// passe simplement sous les textes.
+// Sur un telephone, les deux colonnes s'empilent : les images
+// passent simplement sous les textes.
 //
 // RIEN NE PART SANS "PUBLIER"
 // ---------------------------
@@ -39,6 +43,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/result.dart';
 import '../../../domain/entities/game.dart';
 import '../../../domain/entities/game_card.dart';
+import '../../../domain/entities/game_node.dart';
 import '../../../domain/entities/site_content.dart';
 import '../../providers/games_provider.dart';
 import '../../providers/repositories_provider.dart';
@@ -107,7 +112,16 @@ class _Contenu extends StatelessWidget {
       key: ValueKey('textes-${etat.empreintePubliee}'),
       contenu: etat.brouillon,
     );
-    final galerie = _Galerie(etat: etat);
+    final galerie = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Trios(etat: etat),
+        for (final zone in ZoneImages.values) ...[
+          const SizedBox(height: 28),
+          _ZoneImages(etat: etat, zone: zone),
+        ],
+      ],
+    );
 
     if (Breakpoints.of(context) != DeviceSize.expanded) {
       return ListView(
@@ -274,11 +288,12 @@ class _ChampSaisieState extends State<_ChampSaisie> {
 }
 
 // =============================================================
-// _Galerie : images mises en avant
+// _ZoneImages : une liste d'images (galerie, bandeau, collectif)
 // =============================================================
-class _Galerie extends ConsumerWidget {
+class _ZoneImages extends ConsumerWidget {
   final EtatVitrine etat;
-  const _Galerie({required this.etat});
+  final ZoneImages zone;
+  const _ZoneImages({required this.etat, required this.zone});
 
   Future<void> _televerser(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -296,9 +311,10 @@ class _Galerie extends ConsumerWidget {
           // Le serveur verifie le vrai type par les magic bytes ; ce
           // type n'est qu'une indication pour le multipart.
           typeMime: lookupMimeType(choisie.name) ?? 'image/jpeg',
+          zone: zone,
         );
     messenger.showSnackBar(SnackBar(
-      content: Text(erreur ?? 'Image ajoutée à la galerie (non publiée).'),
+      content: Text(erreur ?? 'Image ajoutée : ${zone.libelle} (non publiée).'),
     ));
   }
 
@@ -312,23 +328,29 @@ class _Galerie extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (_) => _FeuilleCartesDUnJeu(placesLibres: notifier.placesLibres),
+      builder: (_) =>
+          _FeuilleCartesDUnJeu(placesLibres: notifier.placesLibres(zone)),
     );
     if (cartes == null || cartes.isEmpty) return;
     final ajoutees = notifier.ajouterImages([
       for (final c in cartes) (url: c.imagePath, nom: c.label, code: c.label),
-    ]);
+    ], zone);
     messenger.showSnackBar(SnackBar(
       content: Text(ajoutees < cartes.length
-          ? '$ajoutees carte(s) ajoutée(s) : la galerie est limitée à $kGalerieMax images.'
-          : '$ajoutees carte(s) ajoutée(s) à la galerie (non publiée).'),
+          ? '$ajoutees carte(s) ajoutée(s) : « ${zone.libelle} » est limité à ${zone.max} images.'
+          : '$ajoutees carte(s) ajoutée(s) : ${zone.libelle} (non publiée).'),
     ));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final galerie = etat.brouillon.galerie;
-    final pleine = galerie.length >= kGalerieMax;
+    final galerie = etat.brouillon.images(zone);
+    final pleine = galerie.length >= zone.max;
+    // Le repli historique : sans trios, les trois premieres images de
+    // la galerie forment l'eventail du hero. On le signale, sinon
+    // l'ordre de la galerie aurait un effet invisible dans le studio.
+    final heroParGalerie =
+        zone == ZoneImages.galerie && etat.brouillon.trios.isEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -336,17 +358,19 @@ class _Galerie extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Galerie', style: AppTextStyles.sectionTitle()),
+              child: Text(zone.libelle, style: AppTextStyles.sectionTitle()),
             ),
-            Text('${galerie.length} / $kGalerieMax',
+            Text('${galerie.length} / ${zone.max}',
                 style: AppTextStyles.caption()),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          'Les $kImagesDuHero premières images forment l\'éventail de cartes '
-          'du haut de page. Toutes défilent ensuite dans le bandeau et la '
-          'grille du deck. Galerie vide = images d\'origine du site.',
+          heroParGalerie
+              ? '${zone.aide} Tant qu\'aucun trio n\'est défini, les '
+                  '$kImagesDuHero premières images forment aussi l\'éventail '
+                  'du haut de page.'
+              : zone.aide,
           style: AppTextStyles.caption(),
         ),
         const SizedBox(height: 12),
@@ -385,7 +409,7 @@ class _Galerie extends ConsumerWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Text(
-              'Aucune image : la vitrine affiche ses cartes d\'origine.',
+              'Aucune image : la vitrine garde ses images d\'origine.',
               style: AppTextStyles.caption(),
               textAlign: TextAlign.center,
             ),
@@ -397,6 +421,8 @@ class _Galerie extends ConsumerWidget {
               element: element,
               rang: i,
               total: galerie.length,
+              zone: zone,
+              duHero: heroParGalerie && i < kImagesDuHero,
             ),
       ],
     );
@@ -410,11 +436,15 @@ class _LigneGalerie extends ConsumerStatefulWidget {
   final ElementGalerie element;
   final int rang;
   final int total;
+  final ZoneImages zone;
+  final bool duHero;
   const _LigneGalerie({
     super.key,
     required this.element,
     required this.rang,
     required this.total,
+    required this.zone,
+    required this.duHero,
   });
 
   @override
@@ -436,7 +466,8 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
   Widget build(BuildContext context) {
     final notifier = ref.read(vitrineProvider.notifier);
     final id = widget.element.idLocal;
-    final duHero = widget.rang < kImagesDuHero;
+    final zone = widget.zone;
+    final duHero = widget.duHero;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -475,7 +506,7 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
                 TextField(
                   controller: _nom,
                   maxLength: kNomMax,
-                  onChanged: (v) => notifier.majElement(id, nom: v),
+                  onChanged: (v) => notifier.majElement(id, nom: v, zone: zone),
                   decoration: const InputDecoration(
                     labelText: 'Nom (facultatif)',
                     counterText: '',
@@ -486,7 +517,7 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
                 TextField(
                   controller: _code,
                   maxLength: kCodeMax,
-                  onChanged: (v) => notifier.majElement(id, code: v),
+                  onChanged: (v) => notifier.majElement(id, code: v, zone: zone),
                   decoration: const InputDecoration(
                     labelText: 'Code (facultatif)',
                     counterText: '',
@@ -504,7 +535,7 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
                 visualDensity: VisualDensity.compact,
                 onPressed: widget.rang == 0
                     ? null
-                    : () => notifier.deplacerElement(id, -1),
+                    : () => notifier.deplacerElement(id, -1, zone),
                 icon: const Icon(Icons.arrow_upward),
               ),
               IconButton(
@@ -512,13 +543,13 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
                 visualDensity: VisualDensity.compact,
                 onPressed: widget.rang >= widget.total - 1
                     ? null
-                    : () => notifier.deplacerElement(id, 1),
+                    : () => notifier.deplacerElement(id, 1, zone),
                 icon: const Icon(Icons.arrow_downward),
               ),
               IconButton(
-                tooltip: 'Retirer de la galerie',
+                tooltip: 'Retirer',
                 visualDensity: VisualDensity.compact,
-                onPressed: () => notifier.supprimerElement(id),
+                onPressed: () => notifier.supprimerElement(id, zone),
                 icon: const Icon(Icons.delete_outline, color: AppColors.danger),
               ),
             ],
@@ -532,9 +563,8 @@ class _LigneGalerieState extends ConsumerState<_LigneGalerie> {
 // Vignette d'une image distante, avec repli si elle ne charge pas.
 class _Apercu extends StatelessWidget {
   final String url;
-  const _Apercu({required this.url});
-
-  static const double largeur = 72;
+  final double largeur;
+  const _Apercu({required this.url, this.largeur = 72});
 
   @override
   Widget build(BuildContext context) {
@@ -553,6 +583,518 @@ class _Apercu extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// =============================================================
+// _Trios : les fusions qui defilent en haut de la vitrine
+// =============================================================
+// POURQUOI ON CHOISIT DES NOEUDS ET PAS TROIS IMAGES
+// --------------------------------------------------
+// Un trio affiche en haut du site se lit comme une equation :
+// « cette carte + celle-ci = celle-la ». Si l'administrateur
+// composait librement trois images, rien ne garantirait que
+// l'equation soit vraie, et la vitrine enseignerait une fausse
+// regle au premier coup d'oeil. On part donc des NOEUDS valides
+// d'un jeu : chaque trio propose est une fusion reelle.
+//
+// Ces memes trios deviennent aussi les fusions de la section
+// « regle » et les manches de la partie de demonstration.
+class _Trios extends ConsumerWidget {
+  final EtatVitrine etat;
+  const _Trios({required this.etat});
+
+  Future<void> _ajouter(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final notifier = ref.read(vitrineProvider.notifier);
+    final choisis = await showModalBottomSheet<List<_TrioResolu>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _FeuilleTriosDUnJeu(placesLibres: notifier.placesTrios),
+    );
+    if (choisis == null || choisis.isEmpty) return;
+    ({String url, String nom, String code}) im(GameCard c) =>
+        (url: c.imagePath, nom: c.label, code: c.label);
+    final ajoutes = notifier.ajouterTrios([
+      for (final t in choisis) (e: im(t.e), c: im(t.c), r: im(t.r)),
+    ]);
+    messenger.showSnackBar(SnackBar(
+      content: Text(ajoutes < choisis.length
+          ? '$ajoutes trio(s) ajouté(s) : les autres étaient déjà là, '
+              'ou la limite de $kTriosMax est atteinte.'
+          : '$ajoutes trio(s) ajouté(s) (non publié).'),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trios = etat.brouillon.trios;
+    final pleine = trios.length >= kTriosMax;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Trios du haut de page',
+                  style: AppTextStyles.sectionTitle()),
+            ),
+            Text('${trios.length} / $kTriosMax', style: AppTextStyles.caption()),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Les fusions qui défilent dans l\'éventail du haut de page, l\'une '
+          'après l\'autre. Elles servent aussi d\'exemples dans « La règle » '
+          'et de manches pour la démo jouable (3 trios au moins). '
+          'Aucun trio = l\'éventail d\'origine.',
+          style: AppTextStyles.caption(),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ElevatedButton.icon(
+              // Voir _BoutonPublier : le theme impose une largeur
+              // minimale infinie, intenable dans un Wrap.
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: pleine ? null : () => _ajouter(context, ref),
+              icon: const Icon(Icons.account_tree_outlined),
+              label: const Text('Ajouter des trios depuis un jeu'),
+            ),
+            if (trios.length > 1) _ReglageDefilement(etat: etat),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (trios.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Text(
+              'Aucun trio : le haut de page garde son éventail d\'origine.',
+              style: AppTextStyles.caption(),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          for (final (i, trio) in trios.indexed)
+            _LigneTrio(
+              key: ValueKey(trio.idLocal),
+              trio: trio,
+              rang: i,
+              total: trios.length,
+            ),
+      ],
+    );
+  }
+}
+
+// La cadence du defilement, en secondes. Un menu plutot qu'un champ
+// libre : quelques valeurs utiles suffisent, et aucune ne peut
+// sortir des bornes du contrat.
+class _ReglageDefilement extends ConsumerWidget {
+  final EtatVitrine etat;
+  const _ReglageDefilement({required this.etat});
+
+  static const _valeurs = [1000, 1500, 2000, 3000, 5000, 8000];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actuel = etat.brouillon.defilementMs ?? kDefilementDefautMs;
+    final valeurs = {..._valeurs, actuel}.toList()..sort();
+    String libelle(int ms) {
+      final s = ms / 1000;
+      return '${s == s.roundToDouble() ? s.toStringAsFixed(0) : s.toStringAsFixed(1)} s';
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.timer_outlined, size: 18, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Text('Un trio toutes les', style: AppTextStyles.caption()),
+        const SizedBox(width: 8),
+        DropdownButton<int>(
+          value: actuel,
+          underline: const SizedBox.shrink(),
+          items: [
+            for (final v in valeurs)
+              DropdownMenuItem(value: v, child: Text(libelle(v))),
+          ],
+          onChanged: (v) {
+            if (v != null) ref.read(vitrineProvider.notifier).majDefilement(v);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+// =============================================================
+// _LigneTrio : trois vignettes, l'equation, la phrase, les actions
+// =============================================================
+class _LigneTrio extends ConsumerStatefulWidget {
+  final TrioVitrine trio;
+  final int rang;
+  final int total;
+  const _LigneTrio({
+    super.key,
+    required this.trio,
+    required this.rang,
+    required this.total,
+  });
+
+  @override
+  ConsumerState<_LigneTrio> createState() => _LigneTrioState();
+}
+
+class _LigneTrioState extends ConsumerState<_LigneTrio> {
+  late final _lecture = TextEditingController(text: widget.trio.lecture);
+
+  @override
+  void dispose() {
+    _lecture.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notifier = ref.read(vitrineProvider.notifier);
+    final t = widget.trio;
+    final id = t.idLocal;
+    Widget signe(String s) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(s,
+              style: AppTextStyles.sectionTitle().copyWith(color: AppColors.brand)),
+        );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          // Le premier trio est celui qu'on voit en arrivant sur le site.
+          color: widget.rang == 0
+              ? AppColors.brand.withValues(alpha: 0.6)
+              : AppColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text('#${widget.rang + 1}',
+                  style: AppTextStyles.caption()
+                      .copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(width: 10),
+              _Apercu(url: t.emettrice.imageUrl, largeur: 52),
+              signe('+'),
+              _Apercu(url: t.cable.imageUrl, largeur: 52),
+              signe('='),
+              _Apercu(url: t.receptrice.imageUrl, largeur: 52),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Monter',
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.rang == 0 ? null : () => notifier.deplacerTrio(id, -1),
+                icon: const Icon(Icons.arrow_upward),
+              ),
+              IconButton(
+                tooltip: 'Descendre',
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.rang >= widget.total - 1
+                    ? null
+                    : () => notifier.deplacerTrio(id, 1),
+                icon: const Icon(Icons.arrow_downward),
+              ),
+              IconButton(
+                tooltip: 'Retirer ce trio',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => notifier.supprimerTrio(id),
+                icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(t.equation,
+              style: AppTextStyles.caption(), overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _lecture,
+            maxLength: kLectureMax,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            onChanged: (v) => notifier.majLectureTrio(id, v),
+            decoration: const InputDecoration(
+              labelText: 'Phrase d\'explication (facultatif)',
+              hintText: 'Affichée sous « La règle ». Vide = phrase automatique.',
+              isDense: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================
+// _FeuilleTriosDUnJeu : choisir des noeuds d'un jeu
+// =============================================================
+// Un noeud enfant ne porte pas son emettrice : il herite de la
+// RECEPTRICE de son parent (chainage N2.E = N1.R, voir la
+// contrainte XOR de la table nodes). La feuille la resout ici, comme
+// le fait verify-collective cote serveur, pour proposer des trios
+// complets. Un noeud qu'on ne sait pas resoudre (parent ou carte
+// introuvable) n'est pas propose plutot que d'etre affiche faux.
+class _TrioResolu {
+  final GameNode noeud;
+  final GameCard e;
+  final GameCard c;
+  final GameCard r;
+  const _TrioResolu(this.noeud, this.e, this.c, this.r);
+}
+
+class _FeuilleTriosDUnJeu extends ConsumerStatefulWidget {
+  final int placesLibres;
+  const _FeuilleTriosDUnJeu({required this.placesLibres});
+
+  @override
+  ConsumerState<_FeuilleTriosDUnJeu> createState() => _FeuilleTriosDUnJeuState();
+}
+
+class _FeuilleTriosDUnJeuState extends ConsumerState<_FeuilleTriosDUnJeu> {
+  Game? _jeu;
+  List<_TrioResolu>? _trios;
+  String? _erreur;
+  final List<_TrioResolu> _choix = [];
+
+  Future<void> _ouvrirJeu(Game jeu) async {
+    setState(() {
+      _jeu = jeu;
+      _trios = null;
+      _erreur = null;
+      _choix.clear();
+    });
+    final resCartes = await ref.read(cardRepositoryProvider).listByGame(jeu.id);
+    final resNoeuds = await ref.read(nodeRepositoryProvider).listByGame(jeu.id);
+    if (!mounted) return;
+    setState(() {
+      switch ((resCartes, resNoeuds)) {
+        case (Ok(value: final cartes), Ok(value: final noeuds)):
+          _trios = _resoudre(cartes, noeuds);
+        case (Err(failure: final f), _) || (_, Err(failure: final f)):
+          _erreur = f.message;
+      }
+    });
+  }
+
+  List<_TrioResolu> _resoudre(List<GameCard> cartes, List<GameNode> noeuds) {
+    final carteParId = {for (final c in cartes) c.id: c};
+    final noeudParId = {for (final n in noeuds) n.id: n};
+    final resultat = <_TrioResolu>[];
+    for (final n in [...noeuds]..sort((a, b) => a.nodeIndex.compareTo(b.nodeIndex))) {
+      final emettriceId =
+          n.emettriceId ?? noeudParId[n.parentNodeId]?.receptriceId;
+      final e = carteParId[emettriceId];
+      final c = carteParId[n.cableId];
+      final r = carteParId[n.receptriceId];
+      if (e == null || c == null || r == null) continue;
+      // Regle |T| = 3 : trois images differentes, sinon le serveur
+      // refuserait la publication.
+      if ({e.imagePath, c.imagePath, r.imagePath}.length < 3) continue;
+      resultat.add(_TrioResolu(n, e, c, r));
+    }
+    return resultat;
+  }
+
+  void _basculer(_TrioResolu t) {
+    setState(() {
+      if (_choix.any((x) => x.noeud.id == t.noeud.id)) {
+        _choix.removeWhere((x) => x.noeud.id == t.noeud.id);
+      } else if (_choix.length < widget.placesLibres) {
+        _choix.add(t);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hauteur = MediaQuery.sizeOf(context).height * 0.85;
+    final trios = _trios;
+    return SafeArea(
+      child: SizedBox(
+        height: hauteur,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (_jeu != null)
+                    IconButton(
+                      tooltip: 'Changer de jeu',
+                      onPressed: () => setState(() {
+                        _jeu = null;
+                        _choix.clear();
+                      }),
+                      icon: const Icon(Icons.arrow_back),
+                    ),
+                  Expanded(
+                    child: Text(
+                      _jeu == null ? 'Choisir un jeu' : 'Fusions de « ${_jeu!.name} »',
+                      style: AppTextStyles.sectionTitle(),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_jeu != null && trios != null && trios.isNotEmpty)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _choix
+                          ..clear()
+                          ..addAll(trios.take(widget.placesLibres));
+                      }),
+                      child: const Text('Tout cocher'),
+                    ),
+                  if (_jeu != null)
+                    Text('${_choix.length} / ${widget.placesLibres}',
+                        style: AppTextStyles.caption()),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Expanded(child: _jeu == null ? _listeDesJeux() : _listeDesTrios()),
+              if (_jeu != null) ...[
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  onPressed: _choix.isEmpty
+                      ? null
+                      : () => Navigator.of(context).pop(List.of(_choix)),
+                  icon: const Icon(Icons.add),
+                  label: Text('Ajouter ${_choix.length} trio(s)'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _listeDesJeux() {
+    final jeux = ref.watch(gamesProvider);
+    return jeux.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('$e', style: AppTextStyles.caption())),
+      data: (liste) => liste.isEmpty
+          ? Center(child: Text('Aucun jeu.', style: AppTextStyles.caption()))
+          : ListView.separated(
+              itemCount: liste.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) {
+                final jeu = liste[i];
+                return ListTile(
+                  tileColor: AppColors.surface2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: const Icon(Icons.account_tree_outlined),
+                  title: Text(jeu.name),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _ouvrirJeu(jeu),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _listeDesTrios() {
+    if (_erreur != null) {
+      return Center(child: Text(_erreur!, style: AppTextStyles.caption()));
+    }
+    final trios = _trios;
+    if (trios == null) return const Center(child: CircularProgressIndicator());
+    if (trios.isEmpty) {
+      return Center(
+        child: Text('Ce jeu n\'a encore aucune fusion.',
+            style: AppTextStyles.caption()),
+      );
+    }
+    return ListView.separated(
+      itemCount: trios.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        final t = trios[i];
+        final rang = _choix.indexWhere((x) => x.noeud.id == t.noeud.id);
+        final coche = rang >= 0;
+        Widget signe(String s) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(s, style: AppTextStyles.sectionTitle()),
+            );
+        return InkWell(
+          onTap: () => _basculer(t),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: coche ? AppColors.brand : AppColors.border,
+                width: coche ? 2 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 30,
+                  child: coche
+                      ? CircleAvatar(
+                          radius: 12,
+                          backgroundColor: AppColors.brand,
+                          child: Text('${rang + 1}',
+                              style: const TextStyle(
+                                color: AppColors.textOnBrand,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              )),
+                        )
+                      : const Icon(Icons.radio_button_unchecked, size: 20),
+                ),
+                _Apercu(url: t.e.imagePath, largeur: 44),
+                signe('+'),
+                _Apercu(url: t.c.imagePath, largeur: 44),
+                signe('='),
+                _Apercu(url: t.r.imagePath, largeur: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${t.e.label} + ${t.c.label} = ${t.r.label}',
+                          overflow: TextOverflow.ellipsis),
+                      Text('Nœud ${t.noeud.nodeIndex} · D${t.noeud.depth}',
+                          style: AppTextStyles.caption()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

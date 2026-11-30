@@ -22,6 +22,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_painters.dart';
 
 // =============================================================
@@ -417,8 +418,17 @@ class GameChoiceCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback onView;
 
+  /// Prend le focus de la telecommande a sa creation (premiere carte
+  /// de chaque question).
+  final bool autofocus;
+
+  /// Hauteur de la carte : 120 en portrait, davantage en paysage.
+  final double hauteur;
+
   const GameChoiceCard({
     super.key,
+    this.autofocus = false,
+    this.hauteur = 120,
     required this.card,
     required this.isSelected,
     required this.isRevealed,
@@ -453,14 +463,22 @@ class GameChoiceCard extends StatelessWidget {
 
     final borderWidth = (isRevealed || isWrong || isSelected) ? 2.0 : 1.0;
 
+    // TvFocusable : fleches pour choisir, OK pour repondre. Le double
+    // tap (vue plein ecran) n'a pas d'equivalent a la telecommande ;
+    // il reste un confort tactile, la carte etant deja visible.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: GestureDetector(
+      child: TvFocusable(
+        onActivate: onTap,
+        autofocus: autofocus,
+        borderRadius: BorderRadius.circular(14),
+        echelleFocus: 1.06,
+        child: GestureDetector(
         onTap: onTap,
         onDoubleTap: onView,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: 120,
+          height: hauteur,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -603,6 +621,7 @@ class GameChoiceCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

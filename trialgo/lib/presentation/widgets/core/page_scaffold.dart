@@ -40,6 +40,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/spacing.dart';
@@ -116,6 +117,10 @@ class PageScaffold extends StatelessWidget {
         ],
       );
     }
+
+    // Sur un ecran large (TV), le contenu reste une colonne lisible,
+    // centree ; sans effet sur un telephone. Voir contenu_large.dart.
+    content = ContenuLarge(child: content);
 
     if (safeArea) content = SafeArea(child: content);
 
