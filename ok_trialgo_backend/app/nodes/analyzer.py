@@ -98,8 +98,15 @@ def analyze_fusion(
             )
 
     # ---- CAS 2 : chainage parent-enfant ----
+    # Regle du CORE : un trio de chaine contient TOUJOURS la
+    # receptrice finale R_k (ici celle de l'enfant). Sans cette
+    # condition, {A, B, D} -- deux cartes du parent et le cable de
+    # l'enfant -- etait annonce comme un chainage valide alors qu'il
+    # ne mene a aucun resultat : le studio validait des trios que le
+    # jeu ne poserait jamais. Les cartes de l'union ne suffisent pas,
+    # il faut aussi la carte d'arrivee.
     for child in nv:
-        if child.parent is None:
+        if child.parent is None or child.c not in selected_set:
             continue
         parent = nodes_by_id.get(child.parent)
         if parent is None:

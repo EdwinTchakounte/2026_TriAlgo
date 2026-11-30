@@ -20,6 +20,8 @@
 # /api/public/games qui force le filtre actif sans header.
 # =============================================================
 
+import json
+import logging
 from typing import Annotated, Optional
 from uuid import UUID
 
@@ -29,11 +31,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth.deps import get_current_admin, get_current_user_optional
 from ..auth.models import User
+from ..cards.models import Card
 from ..db import get_db
 from ..mail.models import EmailPreferences
 from ..mail.sender import send_new_game
+from ..site.models import SiteContent
+from ..site.routes import CLE_ACCUEIL
+from ..storage import get_storage
 from .models import Game
 from .schemas import GameCreate, GameOut, GameUpdate
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -218,5 +226,43 @@ async def delete_game(
     g = await db.get(Game, game_id)
     if not g:
         raise HTTPException(404, "Jeu introuvable")
+
+    # Les fichiers des cartes ne sont PAS couverts par la cascade SQL :
+    # la base efface ses lignes, le stockage garde ses images. Sans ce
+    # qui suit, chaque jeu supprime laissait toutes ses images dans le
+    # bucket, invisibles et jamais nettoyees. On relit donc les cles
+    # AVANT la suppression (apres, les lignes n'existent plus).
+    cles = [
+        k
+        for ligne in (await db.execute(
+            select(Card.object_key, Card.thumb_key).where(Card.game_id == game_id)
+        )).all()
+        for k in ligne
+        if k
+    ]
+
+    # EXCEPTION : la vitrine. Ses trios et galeries pointent par URL
+    # directe vers des images de cartes. Effacer ces fichiers casserait
+    # la page publique sans que personne ne touche a la vitrine. Une
+    # cle qui figure dans le document publie est donc conservee ; elle
+    # redeviendra un simple orphelin le jour ou la vitrine changera.
+    vitrine = await db.get(SiteContent, CLE_ACCUEIL)
+    texte_vitrine = json.dumps(vitrine.contenu) if vitrine else ""
+    a_effacer = [k for k in cles if k not in texte_vitrine]
+
+    # Meme ordre que pour une carte : la base d'abord, les fichiers
+    # ensuite. Un fichier qui survit est un orphelin inoffensif ; une
+    # ligne qui survit a son fichier serait une carte cassee.
     await db.delete(g)
     await db.commit()
+
+    # Le jeu est supprime : un echec du stockage ne doit plus faire
+    # repondre 500 a l'admin (il croirait le jeu encore la). On
+    # journalise et on continue avec les fichiers suivants.
+    storage = get_storage()
+    for cle in a_effacer:
+        try:
+            await storage.delete(cle)
+        except Exception:  # noqa: BLE001
+            logger.warning("Fichier non supprime apres suppression du jeu %s : %s",
+                           game_id, cle, exc_info=True)

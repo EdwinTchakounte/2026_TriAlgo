@@ -19,7 +19,8 @@
 //                    successives liees par chainage parent-enfant
 //                    -> il existe N1 et N2 tels que N2.parent = N1
 //                       et l'union des cartes de {N1, N2} contient
-//                       les 3 cartes choisies
+//                       les 3 cartes choisies, DONT N2.C (la
+//                       receptrice finale, regle R_k du CORE)
 //                    (typique : on selectionne A, B et le produit
 //                    final d'une chaine D2)
 //
@@ -162,6 +163,12 @@ class FusionAnalyzer {
       Set<String> selectedIds, List<GameNode> nodes) {
     for (final child in nodes) {
       if (child.parentNodeId == null) continue;
+      // Regle du CORE : un trio de chaine contient TOUJOURS la
+      // receptrice finale R_k (celle de l'enfant). Sans elle, trois
+      // cartes de l'union -- {A, B, cable de l'enfant} -- passaient
+      // pour un chainage alors qu'elles ne menent a aucun resultat.
+      // Meme regle que app/nodes/analyzer.py cote serveur.
+      if (!selectedIds.contains(child.receptriceId)) continue;
       GameNode? parent;
       for (final p in nodes) {
         if (p.id == child.parentNodeId) {

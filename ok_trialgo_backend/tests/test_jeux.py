@@ -192,3 +192,33 @@ async def test_suppression_emporte_cartes_et_noeuds(client, session, admin, jeu,
 
     assert await session.scalar(select(func.count(Card.id)).where(Card.game_id == gid)) == 0
     assert await session.scalar(select(func.count(GameNode.id)).where(GameNode.game_id == gid)) == 0
+
+
+async def test_suppression_efface_les_images_sauf_celles_de_la_vitrine(client, admin, jeu,
+                                                                     cartes, session):
+    # La cascade SQL n'atteint pas le stockage : sans nettoyage, chaque
+    # jeu supprime laissait toutes ses images sur le disque.
+    from pathlib import Path
+
+    from app.config import settings
+
+    racine = Path(settings.LOCAL_STORAGE_DIR)
+    lignes = (await session.execute(
+        select(Card.label, Card.object_key, Card.thumb_key)
+        .where(Card.game_id == uuid.UUID(jeu["id"])))).all()
+    fichiers = {label: [racine / k for k in (o, t) if k] for label, o, t in lignes}
+    assert all(f.is_file() for liste in fichiers.values() for f in liste)
+
+    # La vitrine montre la carte A : son image doit survivre au jeu.
+    r = await client.put("/api/admin/site/accueil", headers=admin.headers, json={"contenu": {
+        "galerie": [{"image_url": cartes["A"]["image_url"]}]}})
+    assert r.status_code == 200, r.text
+
+    assert (await client.delete(f"/api/games/{jeu['id']}", headers=admin.headers)).status_code == 204
+
+    for label, liste in fichiers.items():
+        principal = liste[0]
+        if label == "A":
+            assert principal.is_file(), "image utilisee par la vitrine effacee"
+        else:
+            assert not any(f.exists() for f in liste), label

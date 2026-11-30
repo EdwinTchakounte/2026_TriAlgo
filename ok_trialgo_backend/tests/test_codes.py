@@ -21,6 +21,7 @@
 #   - le CRUD du studio, dont le « reset SAV », et ses gardes admin.
 # =============================================================
 
+import uuid
 from uuid import uuid4
 
 import pytest
@@ -270,6 +271,35 @@ async def test_reset_sav_debloque_un_code(client, admin, joueur, code):
 
     res = await _activer(client, joueur, device="telephone-neuf")
     assert res["success"] is True
+
+
+async def test_reset_sav_meme_joueur_garde_sa_progression(client, session, admin, joueur, jeu, code):
+    await _activer(client, joueur, device="tel-1")
+    ug = await session.get(UserGame, (uuid.UUID(joueur.id), uuid.UUID(jeu["id"])))
+    ug.current_level = 4
+    await session.commit()
+
+    await client.patch(f"{ADMIN}/TRIO-0001", headers=admin.headers, json={"reset_assignment": True})
+    assert (await _activer(client, joueur, device="tel-neuf"))["success"] is True
+
+    session.expire_all()
+    ug = await session.get(UserGame, (uuid.UUID(joueur.id), uuid.UUID(jeu["id"])))
+    assert ug is not None and ug.current_level == 4
+
+
+async def test_reset_sav_puis_autre_compte_retire_l_ancien_acces(client, session, admin, joueur,
+                                                               jeu, code):
+    # Un code = un compte : apres le reset, si un AUTRE compte active
+    # le code, l'ancien titulaire perd le jeu. Sinon un code vendu
+    # une fois ouvrait le jeu a deux comptes.
+    await _activer(client, joueur)
+    await client.patch(f"{ADMIN}/TRIO-0001", headers=admin.headers, json={"reset_assignment": True})
+    autre = await inscrire(client)
+    assert (await _activer(client, autre, device="tel-autre"))["success"] is True
+
+    titulaires = set(await session.scalars(
+        select(UserGame.user_id).where(UserGame.game_id == uuid.UUID(jeu["id"]))))
+    assert titulaires == {uuid.UUID(autre.id)}
 
 
 async def test_patch_404(client, admin):
