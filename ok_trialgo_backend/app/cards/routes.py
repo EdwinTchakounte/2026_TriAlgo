@@ -16,19 +16,20 @@
 # =============================================================
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth.deps import get_current_admin
+from ..auth.deps import get_current_admin, get_current_user_optional
 from ..auth.models import User
 from ..config import settings
 from ..db import get_db
 from ..games.models import Game
+from ..nodes.models import GameNode
 from ..storage import CardStorage, get_storage
 from .image import validate_and_process
 from .models import Card, CardType
@@ -68,8 +69,15 @@ async def _build_card_out(card: Card, storage: CardStorage) -> CardOut:
 async def list_cards(
     game_id: UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[Optional[User], Depends(get_current_user_optional)],
 ) -> list[CardOut]:
-    if not await db.get(Game, game_id):
+    game = await db.get(Game, game_id)
+    # Meme regle que GET /api/games/{id} : un jeu en brouillon
+    # n'existe pas pour qui n'est pas admin. Sans ce filtre, un
+    # anonyme listait les cartes (images et roles compris) d'un jeu
+    # que toutes les autres routes cachent encore. Le 404 ne revele
+    # pas l'existence du brouillon.
+    if not game or ((user is None or not user.is_admin) and not game.is_active):
         raise HTTPException(404, "Jeu introuvable")
     result = await db.scalars(
         select(Card).where(Card.game_id == game_id).order_by(Card.created_at)
@@ -216,6 +224,26 @@ async def delete_card(
     card = await db.get(Card, card_id)
     if not card:
         raise HTTPException(404, "Carte introuvable")
+    # Une carte engagee dans une fusion ne se supprime pas : les cles
+    # etrangeres des noeuds le refuseraient de toute facon, mais
+    # l'IntegrityError remontait jusqu'au client en 500, sans dire
+    # pourquoi. On verifie AVANT de toucher a la base, et on renvoie
+    # un 409 qui dit quoi faire.
+    utilisee = await db.scalar(
+        select(GameNode.id).where(
+            or_(
+                GameNode.emettrice_id == card_id,
+                GameNode.cable_id == card_id,
+                GameNode.receptrice_id == card_id,
+            )
+        ).limit(1)
+    )
+    if utilisee is not None:
+        raise HTTPException(
+            409,
+            "Carte utilisee dans au moins une fusion : supprimez d'abord "
+            "les noeuds qui l'emploient.",
+        )
     storage = get_storage()
     # Les cles sont relues AVANT la suppression : la session est en
     # expire_on_commit=False, donc l'objet reste lisible apres commit,
@@ -255,7 +283,12 @@ async def serve_card_file(object_key: str) -> FileResponse:
     root = Path(settings.LOCAL_STORAGE_DIR).resolve()
     path = (root / object_key).resolve()
     # Defense path traversal : verifie qu'on reste dans root.
-    if not str(path).startswith(str(root)) or not path.exists():
+    #
+    # is_relative_to et non str.startswith : la comparaison de
+    # chaines acceptait un dossier VOISIN dont le nom prolonge la
+    # racine (/tmp/cartes -> /tmp/cartes_voisin/secret.txt passait).
+    # is_relative_to compare des segments de chemin entiers.
+    if not path.is_relative_to(root) or not path.is_file():
         raise HTTPException(404, "Fichier introuvable")
     return FileResponse(
         path,
