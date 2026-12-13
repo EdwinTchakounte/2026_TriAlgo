@@ -64,7 +64,18 @@ from .pages import (
 
 # Aucune de ces pages ne doit rester dans un cache partage : elles
 # portent un jeton, un formulaire de compte, ou un resultat personnel.
-_SANS_CACHE = {"Cache-Control": "no-store"}
+#
+# Ni etre affichee DANS UN CADRE d'un autre site : la page de
+# suppression contient un formulaire avec mot de passe. Encadree de
+# facon invisible par une page piegee, elle pourrait faire cliquer un
+# joueur sur « Supprimer » sans qu'il le voie (clickjacking).
+# frame-ancestors est la regle moderne, X-Frame-Options la meme pour
+# les vieux navigateurs.
+_SANS_CACHE = {
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+}
 
 router = APIRouter()
 
@@ -97,7 +108,7 @@ async def page_de_reinitialisation(
         page_reinitialisation(lien_application=lien, lien_web=lien_web, jeton=token),
         # Une page portant un jeton dans son URL n'a rien a faire
         # dans un cache partage.
-        headers={"Cache-Control": "no-store"},
+        headers=_SANS_CACHE,
     )
 
 
@@ -141,7 +152,7 @@ async def page_de_confirmation(
                 message="Ce lien de confirmation est invalide ou a expiré.",
             ),
             status_code=400,
-            headers={"Cache-Control": "no-store"},
+            headers=_SANS_CACHE,
         )
 
     user = await db.get(User, user_id)
@@ -152,7 +163,7 @@ async def page_de_confirmation(
                 message="Ce compte n'existe plus.",
             ),
             status_code=400,
-            headers={"Cache-Control": "no-store"},
+            headers=_SANS_CACHE,
         )
 
     # Idempotent : une seconde visite ne doit pas ecraser la date
@@ -176,7 +187,7 @@ async def page_de_confirmation(
                 else "Cette adresse était déjà confirmée."
             ),
         ),
-        headers={"Cache-Control": "no-store"},
+        headers=_SANS_CACHE,
     )
 
 

@@ -86,6 +86,9 @@ async def test_page_de_suppression_affiche_le_formulaire(client):
     assert r.status_code == 200
     assert r.headers["cache-control"] == "no-store"
     assert 'action="/supprimer-mon-compte"' in r.text
+    # Formulaire avec mot de passe : interdit d'affichage dans un cadre.
+    assert r.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
 
 
 async def test_page_de_suppression_efface_le_compte(client, session, joueur):

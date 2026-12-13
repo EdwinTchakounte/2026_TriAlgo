@@ -167,7 +167,7 @@ class _LegalContent {
       "Nous gardons uniquement ce dont le jeu a besoin : ton adresse "
           "e-mail, ton pseudo et ta progression. Rien n'est vendu ni "
           "partagé à des fins publicitaires, et l'application ne "
-          "contient ni publicité ni outil de suivi. Détails : "
+          "contient ni publicité ni mesure d'audience. Détails : "
           "mixalgo.com/confidentialite",
     ),
     _Section(
