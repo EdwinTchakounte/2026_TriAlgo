@@ -665,6 +665,30 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   - Non fait : vue plein ecran d'une carte a la telecommande (double tap seulement),
     scan QR du mode collectif (pas de camera : la saisie du numero reste).
 
+### Jouer sur ordinateur : `mixalgo.com/jouer` (décembre 2026)
+
+- L'app joueur est **aussi** servie en Flutter web sur `https://mixalgo.com/jouer/`
+  (bloc `/jouer/` du vhost `docker/nginx/mixalgo.com.conf`, fichiers dans
+  `/srv/vitrine/jouer/`). Sous `mixalgo.com` et non sur un sous-domaine : l'API
+  (`CORS_ALLOWED_ORIGINS`) et le bucket acceptent déjà cette origine.
+- Construction : `cd trialgo && flutter build web --release -t lib/main_wireframe.dart
+  --base-href /jouer/ --dart-define=API_BASE_URL=https://api.mixalgo.com`, puis
+  `rsync -a --delete build/web/ <serveur>:/srv/vitrine/jouer/`. Le `--base-href` est
+  obligatoire : sans lui, l'app cherche ses fichiers à la racine de la vitrine.
+- **Sur le web, le jeu suit le compte, pas l'appareil** (décision Algomaat, option 3) :
+  une activation dont le `device_id` commence par `web-` (repli de `getDeviceId()`) ne lie
+  aucun appareil et ne consomme aucun changement (`app/codes/routes.py`). Rappel : un
+  joueur déjà connecté n'a de toute façon jamais à ressaisir son code, `TAuthGate` ouvre
+  directement le jeu sélectionné du compte.
+- Vitrine : bouton « Jouer dans le navigateur », passé en bouton principal sur ordinateur.
+- Icônes web et visuels Play Store : `python3 outils/generer_visuels.py`.
+- **Dossier `playstore/`** : fiche, visuels, sécurité des données, classification, projet de
+  politique de confidentialité, `construire-aab.sh`. Voir son README : **trois points
+  bloquent la publication** (suppression de compte inexistante, politique à compléter et
+  publier, captures à faire).
+- Tests backend sans réseau vers PyPI : `TRIALGO_TESTS_SANS_BUILD=1 ./scripts/tests.sh`
+  réutilise les images déjà construites (le code est monté, pas copié).
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`
@@ -697,7 +721,7 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
 - `GET /api/games/{id}/nodes` est ouvert à tout utilisateur authentifié et révèle les réponses.
   Conséquence assumée du gameplay client-side (voir §4). Ne pas « corriger » isolément.
 - **Suite de tests backend : `ok_trialgo_backend/scripts/tests.sh`** (Docker seul requis :
-  Postgres 16 jetable, migrations Alembic, 236 tests, ~4 min). Elle a trouvé 9 défauts,
+  Postgres 16 jetable, migrations Alembic, 239 tests, ~4 à 8 min). Elle a trouvé 9 défauts,
   **corrigés le 2026-11-30**, chacun verrouillé par son test : XSS réfléchie sur
   `GET /reset-password` (`repr()` dans un `<script>`, exploitable en production) ; cartes
   d'un brouillon lisibles par un anonyme ; vie perdue rendue à la lecture suivante ;

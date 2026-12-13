@@ -1,0 +1,5 @@
+Première version sur Google Play.
+• Mode solo : questions de D1 à D5, niveaux, étoiles et classement.
+• Mode collectif pour jouer avec les cartes physiques.
+• Jouable à la télécommande sur Android TV et Google TV.
+• Même compte sur le téléphone, la télévision et mixalgo.com/jouer.

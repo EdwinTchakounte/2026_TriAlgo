@@ -88,7 +88,7 @@
                 "name": "Comment commencer une partie de MIXALGO ?",
                 "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Installez l'application Android, créez votre compte, puis saisissez le code d'activation fourni avec votre jeu de cartes. Le code ouvre le deck correspondant et n'est utilisable que sur un seul appareil."
+                        "text": "Installez l'application Android ou ouvrez mixalgo.com/jouer sur ordinateur, créez votre compte, puis saisissez le code d'activation fourni avec votre jeu de cartes. Le code ouvre le deck correspondant et reste attaché à ce seul compte : connectez-vous avec le même compte sur un autre appareil pour retrouver votre partie."
                 }
         },
         {
@@ -431,7 +431,7 @@
   <section aria-labelledby="titre-telecharger">
     <div class="enveloppe">
       <ol class="etapes montee">
-        <li class="etape"><h3>Installer</h3><p>L'APK s'installe directement sur Android.</p></li>
+        <li class="etape"><h3>Installer</h3><p>L'APK s'installe directement sur Android. Sur ordinateur, rien à installer : on joue dans le navigateur.</p></li>
         <li class="etape"><h3>Activer</h3><p>Le code livré avec les cartes ouvre votre deck.</p></li>
         <li class="etape"><h3>Jouer</h3><p>Une fois le deck chargé, tout se joue hors connexion.</p></li>
       </ol>
@@ -445,12 +445,20 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
             Télécharger l'APK
           </a>
+          <!-- Jouer sur ORDINATEUR : l'app joueur en version web,
+               servie sur /jouer/ (vhost nginx). Sur un ordinateur, le
+               script la passe en bouton principal et devant l'APK, qu'un
+               PC ne sait pas installer. -->
+          <a class="bouton" id="bouton-navigateur" href="/jouer/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            Jouer dans le navigateur
+          </a>
           <a class="bouton" href="#jouer">Rejouer la démo</a>
         </div>
-        <p class="telecharger__mentions">Version 1.0.0 · Android · Installation par fichier APK</p>
+        <p class="telecharger__mentions">Version 1.0.0 · Android : installation par fichier APK · Ordinateur : dans le navigateur, avec le même compte</p>
         <div class="pont" id="pont">
           <div class="pont__code"><img src="/assets/qr-telechargement.png" width="420" height="420" loading="lazy" decoding="async" alt="QR code menant à la page de téléchargement de MIXALGO."></div>
-          <p class="pont__texte"><b>Vous êtes sur un ordinateur</b>Scannez ce code avec votre téléphone Android pour lancer le téléchargement depuis le bon appareil.</p>
+          <p class="pont__texte"><b>Vous êtes sur un ordinateur</b>Jouez ici même avec « Jouer dans le navigateur ». Pour installer l'application sur votre téléphone Android, scannez ce code.</p>
         </div>
         <!-- Installer sur une TELEVISION. Le navigateur d'une TV
              Android / Google TV n'a le plus souvent aucun gestionnaire
@@ -481,7 +489,7 @@
         <h2 id="titre-faq">Ce qu'on nous demande</h2>
       </div>
       <div class="faq">
-        <details class="question"><summary>Comment commencer une partie de MIXALGO ?</summary><p>Installez l'application Android, créez votre compte, puis saisissez le code d'activation fourni avec votre jeu de cartes. Le code ouvre le deck correspondant et n'est utilisable que sur un seul appareil.</p></details>
+        <details class="question"><summary>Comment commencer une partie de MIXALGO ?</summary><p>Installez l'application Android ou ouvrez mixalgo.com/jouer sur ordinateur, créez votre compte, puis saisissez le code d'activation fourni avec votre jeu de cartes. Le code ouvre le deck correspondant et reste attaché à ce seul compte : connectez-vous avec le même compte sur un autre appareil pour retrouver votre partie.</p></details>
         <details class="question"><summary>Faut-il posséder les cartes physiques pour jouer ?</summary><p>Non pour le mode solo, qui se joue entièrement dans l'application. Les cartes physiques servent au mode collectif, où un animateur annonce un numéro de trio et où les joueurs cherchent les trois cartes correspondantes sur la table.</p></details>
         <details class="question"><summary>Que veulent dire les attributs inscrits sur une carte ?</summary><p>Chaque carte porte deux ou trois mots-clés, comme « Maille », « Biotech » ou « Humain augmenté ». Ce sont des repères de lecture, pas des règles : ils aident à formuler ce que l'œil a vu. Certaines fusions se lisent entièrement dans ces attributs, d'autres pas du tout.</p></details>
         <details class="question"><summary>MIXALGO fonctionne-t-il sans connexion internet ?</summary><p>Oui. Le deck est téléchargé une seule fois au premier lancement, puis les questions sont fabriquées sur l'appareil. Une partie entière se joue sans réseau.</p></details>

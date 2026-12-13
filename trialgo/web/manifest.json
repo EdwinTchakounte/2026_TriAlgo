@@ -1,12 +1,12 @@
 {
-    "name": "trialgo",
-    "short_name": "trialgo",
+    "name": "MIXALGO",
+    "short_name": "MIXALGO",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#05031A",
+    "theme_color": "#05031A",
+    "description": "Deux cartes fusionnent, trouvez la troisième.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "fr"
 }
