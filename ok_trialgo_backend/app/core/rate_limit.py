@@ -153,7 +153,7 @@ async def verifier_quota(
         secondes_restantes = max(1, int((fin - datetime.now(timezone.utc)).total_seconds()))
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Trop de tentatives. Reessayez dans un instant.",
+            detail="Trop de tentatives. Réessayez dans un instant.",
             headers={"Retry-After": str(secondes_restantes)},
         )
 

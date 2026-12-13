@@ -93,7 +93,7 @@ async def activate_code(
         return ActivateCodeOut(
             success=False,
             reason="invalid",
-            message="Code invalide",
+            message="Ce code n'existe pas. Vérifiez la saisie.",
         )
 
     # 2. Code desactive par admin.
@@ -101,7 +101,7 @@ async def activate_code(
         return ActivateCodeOut(
             success=False,
             reason="inactive",
-            message="Code desactive",
+            message="Ce code a été désactivé.",
         )
 
     # 3. Code bloque (max changements atteint).
@@ -109,7 +109,7 @@ async def activate_code(
         return ActivateCodeOut(
             success=False,
             reason="blocked",
-            message="Code bloque (trop de changements de device)",
+            message="Ce code est bloqué : trop de changements d'appareil. Contactez-nous pour le débloquer.",
             changes_left=0,
         )
 
@@ -118,7 +118,7 @@ async def activate_code(
         return ActivateCodeOut(
             success=False,
             reason="already_assigned_other",
-            message="Ce code est deja utilise par un autre joueur",
+            message="Ce code est déjà utilisé par un autre compte.",
         )
 
     # 5. Si pas encore assigne, verifier que l'user n'a pas deja
@@ -135,7 +135,7 @@ async def activate_code(
             return ActivateCodeOut(
                 success=False,
                 reason="already_active_other_game",
-                message=f"Vous avez deja active ce jeu avec le code {existing_code}",
+                message=f"Vous avez déjà activé ce jeu avec le code {existing_code}.",
             )
 
     # ---- A partir d'ici, le code est valide pour cet user ----
@@ -206,7 +206,7 @@ async def activate_code(
             )
         return ActivateCodeOut(
             success=True,
-            message="Code active",
+            message="Code activé.",
             game_id=code.game_id,
             changes_left=code.max_device_changes,
         )
@@ -222,7 +222,7 @@ async def activate_code(
         await db.commit()  # no-op mais conservatif
         return ActivateCodeOut(
             success=True,
-            message="Code deja actif sur ce device",
+            message="Code déjà actif sur votre compte.",
             game_id=code.game_id,
             changes_left=code.max_device_changes - code.device_changes_count,
         )
@@ -247,7 +247,7 @@ async def activate_code(
         return ActivateCodeOut(
             success=False,
             reason="blocked",
-            message="Limite de changements atteinte (code bloque)",
+            message="Limite de changements d'appareil atteinte : le code est bloqué. Contactez-nous pour le débloquer.",
             changes_left=0,
         )
     # Changement autorise.
@@ -256,7 +256,7 @@ async def activate_code(
     await db.commit()
     return ActivateCodeOut(
         success=True,
-        message="Device change",
+        message="Code activé sur ce nouvel appareil.",
         game_id=code.game_id,
         changes_left=code.max_device_changes - new_count,
     )

@@ -95,7 +95,7 @@ async def register(
     # 1. Unicite email (eviter exception SQL).
     existing = await db.scalar(select(User).where(User.email == body.email))
     if existing:
-        raise HTTPException(409, "Email deja utilise")
+        raise HTTPException(409, "Cette adresse e-mail est déjà utilisée.")
 
     # 2. Bootstrap : 1er user devient admin automatiquement.
     count = await db.scalar(select(func.count(User.id)))
@@ -180,7 +180,7 @@ async def login(
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Email ou mot de passe invalide")
     if not user.is_active:
-        raise HTTPException(403, "Compte desactive")
+        raise HTTPException(403, "Ce compte a été désactivé.")
     return TokenPair(
         access_token=create_access_token(user.id, user.is_admin),
         refresh_token=create_refresh_token(user.id),
@@ -216,7 +216,7 @@ async def refresh(
 
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user or not user.is_active:
-        raise HTTPException(401, "Utilisateur introuvable ou desactive")
+        raise HTTPException(401, "Compte introuvable ou désactivé.")
 
     return TokenPair(
         access_token=create_access_token(user.id, user.is_admin),
@@ -266,7 +266,7 @@ async def confirm_email(
     user_id = await verify_and_consume(db, body.token, EMAIL_PURPOSE_CONFIRM)
     if user_id is None:
         # On renvoie 400 (et pas 404) car le client a soumis qqch.
-        raise HTTPException(400, "Token de confirmation invalide ou expire")
+        raise HTTPException(400, "Lien de confirmation invalide ou expiré.")
 
     user = await db.get(User, user_id)
     if not user:
@@ -384,11 +384,11 @@ async def reset_password(
 ) -> GenericOk:
     user_id = await verify_and_consume(db, body.token, EMAIL_PURPOSE_RESET)
     if user_id is None:
-        raise HTTPException(400, "Token de reset invalide ou expire")
+        raise HTTPException(400, "Code de réinitialisation invalide ou expiré.")
 
     user = await db.get(User, user_id)
     if not user or not user.is_active:
-        raise HTTPException(400, "Utilisateur introuvable ou desactive")
+        raise HTTPException(400, "Compte introuvable ou désactivé.")
 
     user.password_hash = hash_password(body.new_password)
     changed_at = datetime.now(timezone.utc)
