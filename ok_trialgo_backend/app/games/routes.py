@@ -125,7 +125,7 @@ async def _notify_new_game(
     100-1000 mails/heure sans probleme.
     """
     stmt = (
-        select(User.email, User.username)
+        select(User.id, User.email, User.username)
         .join(EmailPreferences, EmailPreferences.user_id == User.id)
         .where(
             User.is_active.is_(True),
@@ -141,6 +141,7 @@ async def _notify_new_game(
             game_name=game.name,
             game_description=game.description,
             game_id=str(game.id),
+            user_id=str(row.id),
         )
 
 

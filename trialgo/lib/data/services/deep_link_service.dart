@@ -199,15 +199,11 @@ class DeepLinkService {
           uri.host == 'reset-password' ||
           uri.host == 'reset_password';
       if (isResetPath && token != null && token.isNotEmpty) {
-        final navigator = appNavigatorKey.currentState;
-        if (navigator != null) {
-          // ignore: unawaited_futures
-          navigator.push(
-            MaterialPageRoute(
-              builder: (_) => TNewPasswordPage(recoveryToken: token),
-            ),
-          );
-        }
+        await _pousserQuandPret(
+          MaterialPageRoute(
+            builder: (_) => TNewPasswordPage(recoveryToken: token),
+          ),
+        );
       }
       return;
     }
@@ -218,6 +214,38 @@ class DeepLinkService {
     } catch (_) {
       // Lien deja consomme, expire, ou format inattendu : l'user
       // peut relancer le flux "mot de passe oublie".
+    }
+  }
+
+  // =============================================================
+  // METHODE : _pousserQuandPret
+  // =============================================================
+  // Pousse [route] des que le Navigator de l'app existe.
+  //
+  // POURQUOI ATTENDRE
+  // -----------------
+  // init() est appele dans main(), AVANT runApp : au demarrage a
+  // froid, le lien qui a lance l'app est traite alors qu'aucun
+  // Navigator n'est encore monte. L'ancienne version testait
+  // currentState une seule fois, le trouvait null, et ABANDONNAIT
+  // sans rien dire : le joueur qui cliquait sur le lien de son
+  // courriel, app fermee, arrivait sur l'accueil normal, sans
+  // l'ecran du nouveau mot de passe. Sur le web (mixalgo.com/jouer),
+  // c'est meme le seul cas : la page EST le lancement de l'app.
+  //
+  // On reessaie donc toutes les 100 ms, 10 s au plus : bien plus
+  // que le temps de monter la premiere frame, meme sur un vieux
+  // telephone.
+  // =============================================================
+  Future<void> _pousserQuandPret(Route<void> route) async {
+    for (var essai = 0; essai < 100; essai++) {
+      final navigator = appNavigatorKey.currentState;
+      if (navigator != null) {
+        // ignore: unawaited_futures
+        navigator.push(route);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }
 

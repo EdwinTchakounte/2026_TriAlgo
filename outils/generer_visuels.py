@@ -16,7 +16,12 @@
 #      (remplacent les icones Flutter par defaut, le logo bleu de
 #      Flutter dans l'onglet d'un jeu MIXALGO).
 #
-#   2. playstore/visuels/      les images exigees par la Play Console
+#   2. trialgo/statics/logo.png  le logo affiche DANS l'app (ecran de
+#      connexion, accueil). C'etait encore l'ancien logo « TriAlgo ».
+#      L'icone carree aux coins arrondis : le logo detoure, concu pour
+#      le noir, s'eteindrait sur l'ecran de connexion qui est clair.
+#
+#   3. playstore/visuels/      les images exigees par la Play Console
 #      icone-512.png           512 x 512, PNG 32 bits
 #      banniere-1024x500.png   « feature graphic », obligatoire
 #      banniere-tv-1280x720.png banniere TV, exigee pour etre propose
@@ -37,7 +42,7 @@
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 RACINE = Path(__file__).resolve().parent.parent
 LOGO = RACINE / "vitrine" / "assets" / "mixalgo-logo.png"
@@ -90,6 +95,18 @@ def icones_web() -> None:
     _ecrire(icone.resize((64, 64), Image.LANCZOS), WEB / "favicon.png")
 
 
+def logo_app() -> None:
+    print("Logo de l'app (trialgo/statics) :")
+    icone = Image.open(ICONE).convert("RGBA")
+    cote = icone.width
+    # Coins arrondis a 22 % du cote, comme une icone d'application :
+    # hors du masque, transparent, pour se poser sur fond clair ou sombre.
+    masque = Image.new("L", (cote, cote), 0)
+    ImageDraw.Draw(masque).rounded_rectangle((0, 0, cote - 1, cote - 1), radius=round(cote * 0.22), fill=255)
+    icone.putalpha(masque)
+    _ecrire(icone, RACINE / "trialgo" / "statics" / "logo.png")
+
+
 # -------------------------------------------------------------
 # 2. La fiche Play Store
 # -------------------------------------------------------------
@@ -138,6 +155,7 @@ def banniere(largeur: int, hauteur: int, nom: str, avec_cartes: bool) -> None:
 
 def main() -> None:
     icones_web()
+    logo_app()
     print("Play Store (playstore/visuels) :")
     icone_store()
     banniere(1024, 500, "banniere-1024x500.png", avec_cartes=True)

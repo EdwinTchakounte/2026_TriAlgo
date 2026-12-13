@@ -19,4 +19,9 @@
       <image:title>MIXALGO, jeu de fusion visuelle</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://mixalgo.com/confidentialite</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
 </urlset>

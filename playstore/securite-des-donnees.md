@@ -2,7 +2,9 @@
 
 Réponses à reporter dans **Play Console → Contenu de l'application → Sécurité des données**.
 Elles décrivent ce que fait le code au 2026-12-13 (app joueur `trialgo/`, API
-`ok_trialgo_backend/`). **Si le code change, ces réponses doivent changer avec lui** :
+`ok_trialgo_backend/`) et concordent avec la politique publiée
+(`https://mixalgo.com/confidentialite`, source `vitrine/confidentialite.html`).
+**Si le code change, ces réponses doivent changer avec lui** :
 une déclaration fausse est un motif de retrait de l'app.
 
 ## Questions générales
@@ -11,7 +13,7 @@ une déclaration fausse est un motif de retrait de l'app.
 |---|---|---|
 | L'app collecte-t-elle ou partage-t-elle des données utilisateur ? | **Oui** | Compte, progression, identifiant d'appareil |
 | Toutes les données sont-elles chiffrées en transit ? | **Oui** | API et images uniquement en HTTPS (`api.mixalgo.com`, HSTS) |
-| L'utilisateur peut-il demander la suppression de ses données ? | **Oui, une fois le point bloquant n° 1 du README traité** | Aujourd'hui **aucune** suppression de compte n'existe : voir `README.md` |
+| L'utilisateur peut-il demander la suppression de ses données ? | **Oui** | Dans l'app (Paramètres → Supprimer mon compte) et sans l'app : `https://mixalgo.com/supprimer-mon-compte` |
 
 ## Données collectées
 
@@ -22,6 +24,7 @@ pour notre compte (hébergeur, Brevo pour les courriels) **ne comptent pas** com
 |---|---|---|---|---|---|
 | Infos personnelles → Adresse e-mail | e-mail du compte | Oui | Non | Non | Gestion du compte, courriels de service |
 | Infos personnelles → Nom | pseudo (`username`) | Oui | Non | Oui (modifiable) | Fonctionnalités de l'app (classement) |
+| Infos personnelles → Autres infos | avatar choisi (identifiant d'une image fournie par l'app) | Oui | Non | Oui | Fonctionnalités de l'app |
 | Activité dans les applis → Autres actions | parties jouées, scores, niveaux, étoiles, fusions vues, cartes débloquées | Oui | Non | Non | Fonctionnalités de l'app |
 | Identifiants d'appareil ou autres | Android ID, transmis à l'activation d'un code | Oui | Non | Non | Prévention de la fraude (liaison code ↔ appareil) |
 
@@ -39,11 +42,12 @@ ni de suivi des plantages** n'est intégré (vérifié dans `trialgo/pubspec.yam
   si Google le demande.
 - **Adresse IP** : l'API l'inscrit dans les compteurs du limiteur de débit
   (`rate_limit_buckets`), qui ne servent qu'à bloquer les attaques. Les compteurs de plus
-  de 24 h sont effacés **au démarrage de l'API** (`purger_fenetres_expirees`) : entre deux
-  redémarrages, ils peuvent donc durer plus longtemps. Traitement de sécurité, que Google
-  n'impose pas de déclarer ; une purge périodique le rendrait réellement éphémère.
+  de 24 h sont effacés au démarrage de l'API puis **toutes les 6 heures**
+  (`app/main.py`) : une adresse ne survit pas plus de quelques jours. Traitement de
+  sécurité éphémère, que Google n'impose pas de déclarer.
 - **Polices** : `google_fonts` télécharge les polices depuis les serveurs de Google au
   premier lancement. Aucune donnée de l'utilisateur n'y est envoyée, mais Google voit
   passer l'adresse IP de l'appareil. À mentionner dans la politique de confidentialité.
-- **Préférences de courriel** (`email_preferences`) : choix de l'utilisateur, rattachés
-  au compte ; rien à déclarer en plus de l'e-mail.
+- **Préférences de courriel** (`email_preferences`) : rattachées au compte ; rien à déclarer
+  en plus de l'e-mail. Chaque courriel de notification porte un lien de désabonnement
+  (`/desabonnement`).

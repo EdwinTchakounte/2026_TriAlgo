@@ -93,7 +93,7 @@ async def test_la_page_de_confirmation_consomme_le_jeton(client, session, joueur
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
     assert r.headers["cache-control"] == "no-store"
-    assert "Adresse confirmee" in r.text
+    assert "Adresse confirmée" in r.text
     assert await date_de_confirmation(session, joueur) is not None
 
     # Consomme : la seconde visite du MEME lien echoue.
@@ -111,7 +111,7 @@ async def test_une_seconde_confirmation_ne_reecrit_pas_la_date(client, session, 
     r = await client.get("/confirm-email",
                          params={"token": await jeton(session, joueur, EMAIL_PURPOSE_CONFIRM)})
     assert r.status_code == 200
-    assert "deja confirmee" in r.text
+    assert "déjà confirmée" in r.text
     assert await date_de_confirmation(session, joueur) == premiere
 
 

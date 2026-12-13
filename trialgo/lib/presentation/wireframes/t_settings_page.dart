@@ -19,6 +19,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
+import 'package:trialgo/core/api/api_config.dart';
+import 'package:trialgo/data/datasources/http/http_auth_datasource.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/motion.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
@@ -149,11 +151,25 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
                   color: TColors.error,
                 ),
               ),
+              // Suppression du compte : exigence Google Play pour toute
+              // app qui cree des comptes. Seulement en mode FastAPI,
+              // le seul a disposer de la route serveur.
+              if (ApiConfig.isFastApi) ...[
+                const SizedBox(height: TSpacing.sm),
+                AppCard.glass(
+                  onTap: () => _confirmerSuppression(context, tr),
+                  child: _row(
+                    icon: Icons.delete_forever_rounded,
+                    label: tr('settings.delete_account'),
+                    color: TColors.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: TSpacing.xxl),
 
               // Version + marque.
               Text(
-                'MIXALGO · v1.0.0',
+                'MIXALGO · v1.0.1',
                 textAlign: TextAlign.center,
                 style: TTypography.labelSm(color: colors.textTertiary),
               ),
@@ -436,6 +452,33 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
       );
     }
   }
+
+  // =============================================================
+  // SUPPRIMER LE COMPTE
+  // =============================================================
+  // Dialogue avec saisie du mot de passe (le serveur le redemande),
+  // puis retour a l'ecran d'accueil non connecte. L'erreur du serveur
+  // (mot de passe faux, dernier admin) s'affiche dans le dialogue,
+  // qui reste ouvert pour corriger.
+  Future<void> _confirmerSuppression(
+    BuildContext context,
+    String Function(String) tr,
+  ) async {
+    final supprime = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DialogueSuppression(tr: tr),
+    );
+    if (supprime != true || !context.mounted) return;
+    await ref.read(profileProvider.notifier).signOut();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('settings.delete_account_done'))),
+    );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const TAuthGate()),
+      (_) => false,
+    );
+  }
 }
 
 // Retour haptique puis action : partage par le toucher et par le
@@ -443,4 +486,97 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
 void _activerOption(VoidCallback onTap) {
   HapticFeedback.selectionClick();
   onTap();
+}
+
+
+// =============================================================
+// Dialogue de suppression du compte
+// =============================================================
+// Widget a etat : il garde la saisie, l'indicateur d'envoi et le
+// message d'erreur du serveur. Renvoie true par Navigator.pop
+// quand le compte est supprime.
+class _DialogueSuppression extends StatefulWidget {
+  const _DialogueSuppression({required this.tr});
+  final String Function(String) tr;
+
+  @override
+  State<_DialogueSuppression> createState() => _DialogueSuppressionState();
+}
+
+class _DialogueSuppressionState extends State<_DialogueSuppression> {
+  final _motDePasse = TextEditingController();
+  bool _envoi = false;
+  String? _erreur;
+
+  @override
+  void dispose() {
+    _motDePasse.dispose();
+    super.dispose();
+  }
+
+  Future<void> _supprimer() async {
+    if (_motDePasse.text.isEmpty || _envoi) return;
+    setState(() {
+      _envoi = true;
+      _erreur = null;
+    });
+    try {
+      await HttpAuthDatasource().deleteAccount(password: _motDePasse.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _envoi = false;
+        _erreur = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = widget.tr;
+    return AlertDialog(
+      shape: const RoundedRectangleBorder(borderRadius: TRadius.xlAll),
+      title: Text(tr('settings.delete_account_title')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('settings.delete_account_body')),
+          const SizedBox(height: TSpacing.md),
+          TextField(
+            controller: _motDePasse,
+            obscureText: true,
+            autofocus: true,
+            enabled: !_envoi,
+            decoration: InputDecoration(
+              labelText: tr('settings.delete_account_password'),
+              errorText: _erreur,
+              errorMaxLines: 3,
+            ),
+            onSubmitted: (_) => _supprimer(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _envoi ? null : () => Navigator.of(context).pop(false),
+          child: Text(tr('common.cancel')),
+        ),
+        TextButton(
+          onPressed: _envoi ? null : _supprimer,
+          child: _envoi
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  tr('settings.delete_account_confirm'),
+                  style: const TextStyle(color: TColors.error),
+                ),
+        ),
+      ],
+    );
+  }
 }
