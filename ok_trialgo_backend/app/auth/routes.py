@@ -15,6 +15,8 @@
 #   POST /api/auth/resend-confirmation   renvoie un nouveau mail
 #   POST /api/auth/forgot-password       declenche envoi mail reset
 #   POST /api/auth/reset-password        consomme un token + change mdp
+#   POST /api/auth/delete-account        supprime le compte (mot de passe
+#                                         redemande), exigence Google Play
 #
 # Anti-enumeration : forgot/resend renvoient TOUJOURS 200, qu'on
 # trouve ou pas le user. Sinon un attaquant pourrait deviner les
@@ -49,6 +51,7 @@ from .jwt import create_access_token, create_refresh_token, decode_token
 from .models import User
 from .schemas import (
     ConfirmEmailIn,
+    DeleteAccountIn,
     ForgotPasswordIn,
     GenericOk,
     RefreshIn,
@@ -61,6 +64,7 @@ from .schemas import (
     UserOut,
 )
 from .security import hash_password, verify_password
+from .suppression import DernierAdmin, supprimer_compte
 
 router = APIRouter()
 
@@ -396,4 +400,41 @@ async def reset_password(
         to_email=user.email,
         changed_at=changed_at,
     )
+    return GenericOk()
+
+
+# -------------------------------------------------------------
+# DELETE ACCOUNT : suppression definitive du compte
+# -------------------------------------------------------------
+# POST plutot que DELETE /api/auth/me : le corps (mot de passe) est
+# indispensable, et un corps de requete DELETE est ignore par
+# certains intermediaires. La meme logique sert la page web
+# /supprimer-mon-compte (app/links), via app/auth/suppression.py.
+@router.post(
+    "/delete-account",
+    dependencies=[Depends(RateLimit("suppression", limite=10, fenetre_secondes=3600))],
+    response_model=GenericOk,
+    summary="Supprime definitivement son compte (user)",
+    description=(
+        "Efface le compte et toutes ses donnees (parties, historique, "
+        "etoiles, preferences) et libere ses codes d'activation. Le mot "
+        "de passe est redemande. Erreurs : 401 mot de passe faux, 409 "
+        "dernier administrateur actif."
+    ),
+)
+async def delete_account(
+    body: DeleteAccountIn,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> GenericOk:
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(401, "Mot de passe incorrect")
+    try:
+        await supprimer_compte(db, user)
+    except DernierAdmin:
+        raise HTTPException(
+            409,
+            "Vous êtes le dernier administrateur : nommez-en un autre "
+            "avant de supprimer ce compte.",
+        ) from None
     return GenericOk()

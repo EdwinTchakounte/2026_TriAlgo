@@ -97,10 +97,26 @@ class Settings(BaseSettings):
     # obligatoire et un envoi log-only doit etre detecte.
     BREVO_API_KEY: str = ""
     BREVO_SENDER_EMAIL: str = "noreply@trialgo.app"
-    BREVO_SENDER_NAME: str = "TRIALGO"
-    # URL frontale (app web/landing) servant a construire les
-    # liens reset/confirm dans les emails. En dev : localhost.
+    BREVO_SENDER_NAME: str = "MIXALGO"
+    # URL du STUDIO ADMIN (dashboard.mixalgo.com en production). Ne
+    # sert plus qu'au lien du courriel « vous etes administrateur ».
+    # Les liens de confirmation et de reinitialisation passent par
+    # PUBLIC_BASE_URL (pages servies par l'API).
     APP_FRONTEND_URL: str = "http://localhost:5173"
+    # URL de l'APP JOUEUR dans le navigateur. C'est la que menent les
+    # boutons des courriels destines aux joueurs (« Commencer a
+    # jouer », « Voir le classement »...). Ils pointaient autrefois
+    # sur APP_FRONTEND_URL, c'est-a-dire sur le STUDIO : un joueur qui
+    # cliquait atterrissait sur l'ecran de connexion de l'admin.
+    # L'app web n'a pas de routes d'URL (classement, jeu) : tous ces
+    # liens ouvrent son accueil, qui reprend la session du joueur.
+    JOUER_URL: str = "https://mixalgo.com/jouer/"
+    # Adresse de contact affichee aux joueurs (courriels, pages de
+    # l'API). Les courriels partent de BREVO_SENDER_EMAIL, un noreply :
+    # c'est ici qu'un joueur doit pouvoir ecrire. Vide = formule neutre.
+    # Valeur de production par defaut (decision Algomaat, 2026-12-13) :
+    # la meme adresse que la fiche Play Store et la page legale de l'app.
+    CONTACT_EMAIL: str = "contact@mixalgo.com"
 
     # Schema d'URL propre a l'application mobile, utilise par la page
     # de rebond /reset-password pour rendre la main a l'app :

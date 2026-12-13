@@ -84,6 +84,13 @@ class ResetPasswordIn(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+# Suppression du compte : le mot de passe est REDEMANDE. Un jeton
+# d'acces vole (telephone prete, session laissee ouverte) ne doit pas
+# suffire a effacer un compte et sa progression.
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
 # Reponse generique "OK" pour les routes qui ne renvoient pas de
 # donnees specifiques (pour eviter d'envoyer du contenu qui pourrait
 # servir au scraping / enumeration).

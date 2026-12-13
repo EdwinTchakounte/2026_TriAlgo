@@ -134,7 +134,7 @@ async def record_session(
             # Pas de prefs (anciens comptes) ou opt-in actif : on envoie.
             # Charger le nom du jeu pour le template.
             game = await db.get(Game, body.game_id)
-            game_name = game.name if game else "TRIALGO"
+            game_name = game.name if game else "MIXALGO"
             # Total_trios du jeu : nb de nodes (cache nul ici, fetch direct).
             from ..nodes.models import GameNode  # import local pour eviter cycles
             total_trios = await db.scalar(
@@ -149,6 +149,7 @@ async def record_session(
                 trios_found=body.correct_answers,
                 total_trios=int(total_trios),
                 completion_bonus=(body.stars_earned >= 3),
+                user_id=str(user.id),
             )
 
     return SessionRecordedResponse(

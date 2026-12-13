@@ -17,50 +17,48 @@ Tout ce qu'il faut pour publier l'app joueur (`trialgo/`, identifiant
 | `captures/` | Captures téléphone et TV | ❌ **à produire**, voir `captures/README.md` |
 | `securite-des-donnees.md` | Réponses de la section « Sécurité des données » | ✅ prêt |
 | `classification-et-public.md` | Questionnaire IARC, public cible, accès pour l'examen | ✅ prêt |
-| `politique-de-confidentialite.md` | Politique de confidentialité | ⚠️ **projet** : identité de l'éditeur à compléter, puis à publier en ligne |
+| `politique-de-confidentialite.md` | Où est publiée la politique (`mixalgo.com/confidentialite`) | ✅ publiée |
 | `construire-aab.sh` | Construit et vérifie le paquet `.aab` | ✅ prêt |
 
 Les visuels se régénèrent depuis les sources de la marque :
 `python3 outils/generer_visuels.py` (racine du dépôt).
 
-## ⛔ Les trois points qui bloquent la publication
+## Les informations de la fiche
 
-Google refusera l'app tant qu'ils ne sont pas réglés. Aucun n'est un détail de forme.
+| Champ de la Play Console | Valeur |
+|---|---|
+| Nom du développeur | **Algomaat** |
+| E-mail de contact | **contact@mixalgo.com** (doit exister et être relevée) |
+| Site web | `https://mixalgo.com` |
+| Règles de confidentialité | `https://mixalgo.com/confidentialite` |
+| Suppression du compte (URL) | `https://mixalgo.com/supprimer-mon-compte` |
+| Catégorie | Jeu → Puzzle |
+| Public cible | 13 ans et plus |
+| Annonces | Non |
 
-### 1. Supprimer son compte (obligatoire depuis 2024)
+## Ce qui reste avant de publier
 
-Toute app qui permet de **créer un compte** doit permettre de le **supprimer**, à la fois
-**dans l'app** et par une **page web** accessible sans l'app (dont l'URL est saisie dans la
-Play Console). **Rien de cela n'existe aujourd'hui** : l'API n'a aucune route de
-suppression de compte.
+| Point | État |
+|---|---|
+| Suppression de compte dans l'app et sur le web | ✅ fait (Paramètres → Supprimer mon compte ; `mixalgo.com/supprimer-mon-compte`) |
+| Politique de confidentialité publiée | ✅ fait (`mixalgo.com/confidentialite`) |
+| Boîte `contact@mixalgo.com` | ⚠️ **à vérifier** : le domaine reçoit le courrier (MX chez LWS), mais l'existence de la boîte n'a pas pu être vérifiée d'ici |
+| Captures d'écran | ❌ **à produire**, voir `captures/README.md` |
+| Compte de test pour l'examen Google | ❌ **à créer**, voir `classification-et-public.md` §3 |
+| Compte Play Console | ❌ à ouvrir (compte **personnel**) |
 
-À développer :
-- API : `DELETE /api/me` (mot de passe redemandé), qui efface le compte et, par cascade,
-  progression, sessions, étoiles, jetons ; et **libère le code d'activation** (ou le garde
-  attaché, à décider : un code acheté puis compte supprimé = code perdu ?) ;
-- app joueur : « Supprimer mon compte » dans le profil, avec confirmation ;
-- page web `mixalgo.com/supprimer-mon-compte` (connexion puis suppression, ou formulaire
-  de demande).
+## Le compte développeur : compte PERSONNEL
 
-### 2. Politique de confidentialité publiée
+Décision du 2026-12-13 : compte Google Play **personnel**, au nom de la personne qui publie.
 
-Compléter `politique-de-confidentialite.md` (raison sociale, adresse, contact, hébergeur,
-durées), la faire valider, puis la publier à une URL publique, par exemple
-`https://mixalgo.com/confidentialite`. L'URL va dans la Play Console **et** dans la fiche.
-
-### 3. Captures d'écran
-
-Voir `captures/README.md` : 2 captures téléphone au minimum, 1 capture TV pour être
-proposé sur Android TV.
-
-## Le compte développeur
-
-- Un **compte Google Play Console** au nom de l'éditeur : frais uniques de 25 $, et
-  **vérification d'identité** (pièce d'identité ; pour une organisation, numéro D-U-N-S).
-  Compter quelques jours.
-- **Compte personnel créé après novembre 2023** : Google impose un **test fermé avec au
-  moins 12 testeurs pendant 14 jours consécutifs** avant d'autoriser la production. Un
-  compte d'**organisation** en est dispensé. À décider avant d'ouvrir le compte.
+- Frais uniques de 25 $ et **vérification d'identité** (pièce d'identité, adresse,
+  numéro de téléphone). Compter quelques jours.
+- **Test fermé obligatoire** pour un compte personnel créé après novembre 2023 :
+  **au moins 12 testeurs**, inscrits au test fermé **pendant 14 jours consécutifs**, avant
+  de pouvoir demander l'accès à la production. Préparer la liste des 12 adresses Gmail
+  (famille, amis, premiers joueurs) **avant** d'envoyer le premier paquet.
+- Google affiche publiquement le nom du développeur (« Algomaat »). Pour une app gratuite
+  sans achats intégrés, l'adresse postale n'est pas publiée.
 
 ## La signature : une décision qu'on ne peut pas défaire
 
@@ -78,14 +76,14 @@ Deux choix au moment du premier envoi :
 Dans les deux cas, garder le keystore et son mot de passe en **sauvegarde chiffrée hors du
 poste** : les perdre interdit toute mise à jour (voir `CLAUDE.md`, « Signature Android »).
 
-**Le versionCode** (le nombre après `+` dans `trialgo/pubspec.yaml`, aujourd'hui `1.0.0+1`)
-doit être **supérieur** à celui de l'APK du site pour que Play puisse le mettre à jour :
-passer à `1.0.1+2` au moins avant le premier envoi.
+**Le versionCode** (le nombre après `+` dans `trialgo/pubspec.yaml`) est passé à
+**`1.0.1+2`** le 2026-12-13, et l'APK du site a été reconstruit dans cette version. Chaque
+nouvel envoi à Play doit l'augmenter (`1.0.2+3`, etc.).
 
 ## La marche à suivre
 
-1. Régler les trois points bloquants ci-dessus.
-2. Monter la version dans `trialgo/pubspec.yaml` (`1.0.1+2`).
+1. Régler les points encore ouverts du tableau « Ce qui reste avant de publier ».
+2. Monter la version dans `trialgo/pubspec.yaml` si un paquet a déjà été envoyé.
 3. `./playstore/construire-aab.sh` → `trialgo/build/app/outputs/bundle/release/app-release.aab`.
 4. Play Console → **Créer une application** : nom « MIXALGO », langue par défaut français,
    « Jeu », « Gratuit ».
@@ -100,7 +98,8 @@ passer à `1.0.1+2` au moins avant le premier envoi.
    la capture TV sont alors exigées ; Google examine séparément la qualité TV).
 8. **Tests → Test interne** : téléverser l'`.aab`, choisir la signature (voir plus haut),
    installer sur un téléphone et une TV réels depuis le lien de test.
-9. Test fermé (12 testeurs × 14 jours si compte personnel récent), puis **Production**.
+9. **Test fermé : 12 testeurs pendant 14 jours** (obligatoire, compte personnel), puis
+   demander l'accès à la **Production**.
    Premier examen : de quelques jours à une semaine.
 
 ## Ce qui est déjà en règle

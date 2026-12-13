@@ -198,9 +198,10 @@ class RateLimit:
 # =============================================================
 # MENAGE
 # =============================================================
-# Les lignes de fenetres passees ne servent plus a rien. On les
-# supprime au demarrage : la table reste petite sans avoir a
-# installer de tache planifiee, et le cout est paye une fois.
+# Les lignes de fenetres passees ne servent plus a rien, et elles
+# contiennent des adresses IP. app/main.py les supprime au demarrage
+# puis toutes les 6 h (tache asyncio) : la table reste petite et les
+# adresses ne survivent pas plus de quelques jours, sans cron.
 # =============================================================
 
 async def purger_fenetres_expirees(db: AsyncSession, *, garder_heures: int = 24) -> int:

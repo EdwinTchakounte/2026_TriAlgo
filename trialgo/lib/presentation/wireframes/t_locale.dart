@@ -321,6 +321,11 @@ class TLocale extends InheritedWidget {
     'settings.sign_out': 'Se deconnecter',
     'settings.sign_out_confirm_title': 'Se deconnecter ?',
     'settings.sign_out_confirm_body': 'Tu pourras te reconnecter à tout moment avec ton email.',
+    'settings.delete_account_title': 'Supprimer ton compte ?',
+    'settings.delete_account_body': 'C\'est définitif : ton compte, ta progression, tes scores et ton historique seront effacés. Le code d\'activation de ton jeu sera libéré pour un nouveau compte.',
+    'settings.delete_account_password': 'Mot de passe',
+    'settings.delete_account_confirm': 'Supprimer définitivement',
+    'settings.delete_account_done': 'Ton compte a été supprimé.',
 
     // --- Home (refonte) ---
     'home.play_button': 'JOUER',
@@ -821,6 +826,11 @@ class TLocale extends InheritedWidget {
     'settings.sign_out': 'Sign out',
     'settings.sign_out_confirm_title': 'Sign out?',
     'settings.sign_out_confirm_body': 'You can sign in again anytime with your email.',
+    'settings.delete_account_title': 'Delete your account?',
+    'settings.delete_account_body': 'This is permanent: your account, progress, scores and history will be erased. Your game\'s activation code will be released for a new account.',
+    'settings.delete_account_password': 'Password',
+    'settings.delete_account_confirm': 'Delete permanently',
+    'settings.delete_account_done': 'Your account has been deleted.',
 
     // --- Home (refonte) ---
     'home.play_button': 'PLAY',

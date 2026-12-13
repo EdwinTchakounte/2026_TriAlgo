@@ -110,12 +110,19 @@ class TLegalPage extends StatelessWidget {
 // CONTENU STATIQUE (3 onglets)
 // =============================================================
 //
-// Texte placeholder pour v1. A remplacer par le texte legal reel
-// fourni par l'editeur (CGU, politique de confidentialite signees
-// par le responsable juridique).
+// Texte aligne sur la politique de confidentialite publiee
+// (https://mixalgo.com/confidentialite, source dans
+// playstore/politique-de-confidentialite.md) et sur la section
+// « Securite des donnees » declaree a Google Play. Les trois doivent
+// dire la MEME chose : une contradiction entre l'app et la fiche est
+// un motif de refus ou de retrait.
 //
-// Note : les sections sont courtes volontairement — on ne veut pas
-// enterrer l'enfant sous du juridique. Langage simple, phrases courtes.
+// L'ancienne version (placeholder de maquette) annoncait une
+// « societe TRIALGO », des adresses @trialgo.com qui ne nous
+// appartiennent pas, un hebergement chez Supabase (abandonne) et une
+// app « destinee aux enfants des 6 ans » -- ce qui aurait soumis
+// l'app a la politique Familles de Google. Le public retenu est
+// 13 ans et plus (decision Algomaat, 2026-12-13).
 // =============================================================
 
 class _Section {
@@ -130,64 +137,63 @@ class _LegalContent {
 
   static const mentions = _LegalContent([
     _Section(
-      "Editeur",
-      "TRIALGO est edite par la societe TRIALGO. "
-          "Contact : contact@trialgo.com",
+      "Éditeur",
+      "MIXALGO est édité par Algomaat. "
+          "Contact : contact@mixalgo.com",
     ),
     _Section(
-      "Hebergement",
-      "Cette application utilise les services de Supabase pour "
-          "l'hebergement des donnees et Google Play Store / Apple App "
-          "Store pour la distribution.",
+      "Hébergement",
+      "Les comptes et la progression sont hébergés sur les serveurs "
+          "de Contabo GmbH, en Allemagne (Union européenne). "
+          "L'application est distribuée sur mixalgo.com et Google Play.",
     ),
     _Section(
-      "Proprietaire du contenu",
-      "Les illustrations, musiques et code source de cette "
-          "application sont la propriete exclusive de TRIALGO.",
+      "Propriété du contenu",
+      "Les illustrations, les textes et le code de cette application "
+          "sont la propriété de leur éditeur. Toute reproduction sans "
+          "autorisation est interdite.",
     ),
   ]);
 
   static const conditions = _LegalContent([
     _Section(
       "Utilisation",
-      "Cette application est destinee aux enfants a partir de 6 ans, "
-          "sous la supervision d'un adulte. En l'utilisant, tu acceptes "
-          "les presentes conditions.",
+      "MIXALGO s'adresse aux personnes de 13 ans et plus. Les plus "
+          "jeunes peuvent jouer avec le compte d'un adulte, sous sa "
+          "responsabilité.",
     ),
     _Section(
-      "Donnees personnelles",
-      "Nous collectons uniquement les donnees necessaires au jeu : "
-          "email, pseudo, progression. Aucune donnee n'est partagee "
-          "avec des tiers a des fins commerciales.",
+      "Données personnelles",
+      "Nous gardons uniquement ce dont le jeu a besoin : ton adresse "
+          "e-mail, ton pseudo et ta progression. Rien n'est vendu ni "
+          "partagé à des fins publicitaires, et l'application ne "
+          "contient ni publicité ni outil de suivi. Détails : "
+          "mixalgo.com/confidentialite",
     ),
     _Section(
       "Suppression du compte",
-      "Tu peux supprimer ton compte a tout moment depuis les "
-          "parametres. Toutes tes donnees seront effacees dans les 30 "
-          "jours suivants.",
+      "Tu peux supprimer ton compte à tout moment : Paramètres, puis "
+          "« Supprimer mon compte », ou sur mixalgo.com/supprimer-mon-compte. "
+          "Tes données sont effacées immédiatement ; les sauvegardes du "
+          "serveur qui les contiendraient encore disparaissent sous 30 jours.",
     ),
     _Section(
       "Contact",
-      "Pour toute question relative a tes donnees ou au jeu, "
-          "contacte-nous a privacy@trialgo.com.",
+      "Pour toute question sur tes données ou sur le jeu : "
+          "contact@mixalgo.com",
     ),
   ]);
 
   static const credits = _LegalContent([
     _Section(
-      "Equipe",
-      "TRIALGO est une creation collective : design, developpement, "
-          "game design et illustrations.",
+      "Création",
+      "MIXALGO est une création d'Algomaat : règles du jeu, "
+          "illustrations et application.",
     ),
     _Section(
       "Polices",
-      "Rajdhani et Exo 2 sont distribuees sous licence Open Font "
-          "License via Google Fonts.",
-    ),
-    _Section(
-      "Remerciements",
-      "Un grand merci aux enfants qui ont teste TRIALGO en avant-"
-          "premiere et nous ont aides a faire des choix de design !",
+      "Les polices de caractères sont distribuées sous licence "
+          "SIL Open Font License, via Google Fonts.",
     ),
   ]);
 }

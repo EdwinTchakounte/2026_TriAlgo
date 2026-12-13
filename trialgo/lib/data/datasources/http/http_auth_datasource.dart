@@ -187,6 +187,29 @@ class HttpAuthDatasource {
   }
 
   // -----------------------------------------------------------
+  // POST /api/auth/delete-account
+  // -----------------------------------------------------------
+  // Suppression DEFINITIVE du compte (exigence Google Play). Le mot
+  // de passe est redemande par le serveur : un telephone prete,
+  // session ouverte, ne suffit pas a effacer une progression.
+  // En cas de succes, les jetons locaux sont vides : ils designent
+  // un compte qui n'existe plus.
+  // -----------------------------------------------------------
+  Future<void> deleteAccount({required String password}) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/auth/delete-account',
+      data: {'password': password},
+      // noRetry : un 401 ici veut dire « mot de passe faux », pas
+      // « jeton expire ». Sans cette option, l'intercepteur tenterait
+      // un refresh puis rejouerait la requete, et le message affiche
+      // serait celui d'une session perdue.
+      options: Options(extra: {'noRetry': true}),
+    );
+    _ensureSuccess(res, 'Suppression impossible');
+    await DioClient.storage.clear();
+  }
+
+  // -----------------------------------------------------------
   // logout
   // -----------------------------------------------------------
   // JWT stateless : on vide juste les tokens cote client. Pas

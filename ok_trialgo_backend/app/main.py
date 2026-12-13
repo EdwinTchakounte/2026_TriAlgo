@@ -11,6 +11,7 @@
 # `app.main:app`.
 # =============================================================
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
@@ -42,6 +43,31 @@ from .user_games.routes import router as user_games_router
 logger = logging.getLogger(__name__)
 
 
+_PERIODE_MENAGE_SECONDES = 6 * 3600
+
+
+async def _purger_une_fois() -> None:
+    # Une panne de ce menage ne doit rien empecher -- d'ou le
+    # try/except large. Le module db est relu a chaque passage (les
+    # tests remplacent SessionLocal).
+    try:
+        from . import db as db_module
+        from .core.rate_limit import purger_fenetres_expirees
+
+        async with db_module.SessionLocal() as session:
+            efface = await purger_fenetres_expirees(session)
+        if efface:
+            logger.info("rate-limit : %d compteurs expires purges", efface)
+    except Exception:  # noqa: BLE001
+        logger.warning("rate-limit : purge impossible", exc_info=True)
+
+
+async def _menage_periodique() -> None:
+    while True:
+        await _purger_une_fois()
+        await asyncio.sleep(_PERIODE_MENAGE_SECONDES)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Hooks startup/shutdown de l'app."""
@@ -55,23 +81,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
     # Menage des compteurs de limitation de debit.
     #
-    # Les fenetres passees ne servent plus a rien. On les purge ici
-    # plutot que via une tache planifiee : la table reste petite sans
-    # infrastructure supplementaire, et le cout est paye une fois par
-    # demarrage. Une panne de ce menage ne doit rien empecher — d'ou
-    # le try/except large.
-    try:
-        from .core.rate_limit import purger_fenetres_expirees
-        from .db import SessionLocal
-
-        async with SessionLocal() as session:
-            efface = await purger_fenetres_expirees(session)
-        if efface:
-            logger.info("rate-limit : %d compteurs expires purges", efface)
-    except Exception:  # noqa: BLE001
-        logger.warning("rate-limit : purge au demarrage impossible", exc_info=True)
+    # Les fenetres passees ne servent plus a rien, et elles contiennent
+    # des adresses IP. On les purge au demarrage PUIS toutes les 6 h :
+    # la purge au seul demarrage laissait les adresses s'accumuler
+    # pendant des mois entre deux mises a jour, alors que la politique
+    # de confidentialite (mixalgo.com/confidentialite) promet « quelques
+    # jours au plus ». Pas de cron a installer : une tache asyncio dans
+    # le processus de l'API suffit, et meurt avec lui.
+    menage = asyncio.create_task(_menage_periodique())
 
     yield
+    menage.cancel()
     # Shutdown : ici on dispose les ressources (engine, etc.).
     from .db import engine
     await engine.dispose()

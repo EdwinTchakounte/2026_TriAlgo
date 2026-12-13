@@ -689,6 +689,35 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
 - Tests backend sans réseau vers PyPI : `TRIALGO_TESTS_SANS_BUILD=1 ./scripts/tests.sh`
   réutilise les images déjà construites (le code est monté, pas copié).
 
+### Conformité Google Play et cohérence (décembre 2026)
+
+- **Suppression de compte** (exigée par Google) : `POST /api/auth/delete-account` (mot de
+  passe redemandé), page web `GET|POST /supprimer-mon-compte` (servie par l'API,
+  `mixalgo.com/supprimer-mon-compte` y redirige), bouton dans les Paramètres de l'app. Logique
+  unique dans `app/auth/suppression.py` : cascades SQL, **code d'activation remis à neuf**
+  (l'acheteur peut le réutiliser), refus pour le dernier admin actif.
+- **Désabonnement** : les récapitulatifs de partie et annonces de jeu partaient sans aucun
+  moyen de les arrêter (pas d'écran de préférences). Lien signé HMAC en pied de ces
+  courriels → `GET /desabonnement` (affiche) puis `POST` (désabonne), voir
+  `app/mail/desabonnement.py`.
+- **Liens des courriels joueurs** : ils menaient au STUDIO (`APP_FRONTEND_URL`). Nouveau
+  réglage `JOUER_URL` (défaut `https://mixalgo.com/jouer/`) ; `APP_FRONTEND_URL` ne sert plus
+  qu'au courriel « administrateur ». `CONTACT_EMAIL` (défaut `contact@mixalgo.com`) remplace
+  les « répondez à ce courriel » envoyés depuis un noreply.
+- Courriels et pages de l'API : nom **MIXALGO** et accents (ils portaient encore TRIALGO).
+- Réinitialisation sur PC : la page propose « continuer dans le navigateur »
+  (`/jouer/reset-password?token=`). `DeepLinkService` attend désormais que le Navigator
+  existe : au démarrage à froid, le lien était perdu sans bruit (vrai aussi sur Android).
+- Page légale de l'app réécrite : elle annonçait une « société TRIALGO », des adresses
+  `@trialgo.com`, Supabase, et un public « dès 6 ans » (politique Familles). Éditeur
+  **Algomaat**, contact **contact@mixalgo.com**, hébergeur **Contabo (Allemagne)**, public
+  **13 ans et plus**. Même contenu dans `vitrine/confidentialite.html`
+  (`mixalgo.com/confidentialite`), source unique de la politique.
+- Compteurs du limiteur (adresses IP) purgés au démarrage **et toutes les 6 h**
+  (`app/main.py`), pour tenir la promesse de la politique.
+- Logo de l'app (`statics/logo.png`) : l'ancien « TriAlgo » remplacé par l'icône MIXALGO.
+- Version **1.0.1+2**.
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`
@@ -703,13 +732,6 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   appelant** — `TAdminPage` écrivait en direct, pas via le repository. Elles restent
   uniquement parce qu'elles font partie du contrat `GraphRepository`. Les rebrancher exige
   de passer par les endpoints `/api/games/{id}/nodes`, qui valident les invariants du graphe.
-- **Le lien de réinitialisation de mot de passe ne mène nulle part.** `mail/sender.py` le
-  construit depuis `APP_FRONTEND_URL`, que `.env.production.example` fixe à
-  `https://dashboard.mixalgo.com` — le studio admin, qui n'a aucune route `/reset-password`.
-  Côté app joueur le host est désormais accepté, mais il faut encore **une page de rebond
-  côté serveur** : `GET /reset-password` renvoyant un HTML qui bascule vers
-  `trialgo://reset-password?token=...`, et `GET /confirm-email` qui consomme le jeton
-  directement. Aucune page `/confirm-email` n'existe nulle part aujourd'hui.
 - **La confirmation d'adresse n'est pas exigée** : `login` ne teste pas `email_confirmed_at`.
   À rendre explicite via un `REQUIRE_EMAIL_CONFIRMATION` plutôt que de le laisser implicite.
 - **`POST /api/games/{gid}/nodes/analyze` est doublé** par `FusionAnalyzer` (Dart), utilisé

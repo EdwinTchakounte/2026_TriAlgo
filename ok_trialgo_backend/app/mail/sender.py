@@ -19,9 +19,11 @@ from pathlib import Path
 from typing import Optional
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup, escape
 
 from ..config import settings
 from .client import SendResult, get_brevo_client
+from .desabonnement import url_desabonnement
 
 # Setup Jinja2 : loader sur le dossier templates/ adjacent.
 # autoescape pour HTML uniquement (les templates txt brut ne
@@ -33,6 +35,25 @@ _env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+
+
+def _formule_de_contact() -> Markup:
+    """« ecrivez-nous a <adresse> », ou une formule neutre sans adresse.
+
+    Les courriels partent de noreply@... : y ecrire « repondez a ce
+    courriel » enverrait le joueur dans le vide. L'adresse de contact
+    vient donc de CONTACT_EMAIL ; tant qu'elle n'est pas renseignee,
+    la phrase reste vraie sans promettre de reponse a un noreply.
+    """
+    adresse = settings.CONTACT_EMAIL.strip()
+    if not adresse:
+        return Markup("contactez l'équipe MIXALGO depuis mixalgo.com")
+    a = escape(adresse)
+    return Markup(f'écrivez-nous à <a href="mailto:{a}" style="color:#7fdcff">{a}</a>')
+
+
+# Disponible dans TOUS les gabarits sous le nom {{ contacter }}.
+_env.globals["contacter"] = _formule_de_contact()
 
 
 def _render(template_name: str, **context) -> str:
@@ -62,7 +83,7 @@ async def send_welcome_confirm(
     )
     html = _render(
         "welcome_confirm.html",
-        subject="Bienvenue sur TRIALGO - Confirmez votre email",
+        subject="Bienvenue sur MIXALGO : confirmez votre adresse",
         name=to_name,
         confirm_url=confirm_url,
         ttl_hours=settings.EMAIL_TOKEN_TTL_CONFIRM_MINUTES // 60,
@@ -70,7 +91,7 @@ async def send_welcome_confirm(
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=to_name,
-        subject="Bienvenue sur TRIALGO - Confirmez votre email",
+        subject="Bienvenue sur MIXALGO : confirmez votre adresse",
         html=html,
     )
 
@@ -85,14 +106,14 @@ async def send_welcome_confirmed(
 ) -> SendResult:
     html = _render(
         "welcome.html",
-        subject="Votre compte TRIALGO est verifie",
+        subject="Votre compte MIXALGO est vérifié",
         name=to_name,
-        app_url=settings.APP_FRONTEND_URL,
+        app_url=settings.JOUER_URL,
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=to_name,
-        subject="Votre compte TRIALGO est verifie",
+        subject="Votre compte MIXALGO est vérifié",
         html=html,
     )
 
@@ -112,14 +133,14 @@ async def send_password_reset(
     )
     html = _render(
         "password_reset.html",
-        subject="Reinitialisation de votre mot de passe TRIALGO",
+        subject="Réinitialisation de votre mot de passe MIXALGO",
         reset_url=reset_url,
         ttl_minutes=settings.EMAIL_TOKEN_TTL_RESET_MINUTES,
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=None,
-        subject="Reinitialisation de votre mot de passe TRIALGO",
+        subject="Réinitialisation de votre mot de passe MIXALGO",
         html=html,
     )
 
@@ -134,13 +155,13 @@ async def send_password_changed(
 ) -> SendResult:
     html = _render(
         "password_changed.html",
-        subject="Votre mot de passe TRIALGO a ete modifie",
+        subject="Votre mot de passe MIXALGO a été modifié",
         changed_at=changed_at.strftime("%d/%m/%Y a %H:%M UTC"),
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=None,
-        subject="Votre mot de passe TRIALGO a ete modifie",
+        subject="Votre mot de passe MIXALGO a été modifié",
         html=html,
     )
 
@@ -157,8 +178,9 @@ async def send_session_summary(
     trios_found: int,
     total_trios: int,
     completion_bonus: bool,
+    user_id: Optional[str] = None,
 ) -> SendResult:
-    leaderboard_url = settings.APP_FRONTEND_URL.rstrip("/") + "/leaderboard"
+    leaderboard_url = settings.JOUER_URL
     html = _render(
         "session_summary.html",
         subject=f"Bilan de votre partie : {game_name}",
@@ -168,6 +190,8 @@ async def send_session_summary(
         total_trios=total_trios,
         completion_bonus=completion_bonus,
         leaderboard_url=leaderboard_url,
+        # Courriel de notification : lien de desabonnement en pied.
+        desabonnement_url=url_desabonnement(user_id) if user_id else None,
     )
     return await get_brevo_client().send(
         to_email=to_email,
@@ -187,19 +211,21 @@ async def send_new_game(
     game_name: str,
     game_description: Optional[str],
     game_id: str,
+    user_id: Optional[str] = None,
 ) -> SendResult:
-    game_url = f"{settings.APP_FRONTEND_URL.rstrip('/')}/games/{game_id}"
+    game_url = settings.JOUER_URL
     html = _render(
         "new_game.html",
-        subject=f"Nouveau jeu sur TRIALGO : {game_name}",
+        subject=f"Nouveau jeu sur MIXALGO : {game_name}",
         game_name=game_name,
         game_description=game_description,
         game_url=game_url,
+        desabonnement_url=url_desabonnement(user_id) if user_id else None,
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=to_name,
-        subject=f"Nouveau jeu sur TRIALGO : {game_name}",
+        subject=f"Nouveau jeu sur MIXALGO : {game_name}",
         html=html,
     )
 
@@ -212,16 +238,16 @@ async def send_admin_promoted(
     to_email: str,
     to_name: Optional[str],
 ) -> SendResult:
-    admin_url = settings.APP_FRONTEND_URL.rstrip("/") + "/admin"
+    admin_url = settings.APP_FRONTEND_URL
     html = _render(
         "admin_promoted.html",
-        subject="Vous etes maintenant administrateur TRIALGO",
+        subject="Vous êtes maintenant administrateur MIXALGO",
         admin_url=admin_url,
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=to_name,
-        subject="Vous etes maintenant administrateur TRIALGO",
+        subject="Vous êtes maintenant administrateur MIXALGO",
         html=html,
     )
 
@@ -245,17 +271,17 @@ async def send_code_activated(
     """
     html = _render(
         "code_activated.html",
-        subject=f"Votre code est active : {game_name}",
+        subject=f"Votre code est activé : {game_name}",
         name=to_name,
         game_name=game_name,
         code=code,
         changes_left=changes_left,
-        app_url=settings.APP_FRONTEND_URL,
+        app_url=settings.JOUER_URL,
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=to_name,
-        subject=f"Votre code est active : {game_name}",
+        subject=f"Votre code est activé : {game_name}",
         html=html,
     )
 
@@ -270,12 +296,12 @@ async def send_account_deactivated(
 ) -> SendResult:
     html = _render(
         "account_deactivated.html",
-        subject="Votre compte TRIALGO a ete desactive",
+        subject="Votre compte MIXALGO a été désactivé",
         deactivated_at=deactivated_at.strftime("%d/%m/%Y a %H:%M UTC"),
     )
     return await get_brevo_client().send(
         to_email=to_email,
         to_name=None,
-        subject="Votre compte TRIALGO a ete desactive",
+        subject="Votre compte MIXALGO a été désactivé",
         html=html,
     )
