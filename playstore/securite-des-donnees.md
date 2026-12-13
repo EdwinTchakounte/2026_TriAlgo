@@ -27,10 +27,20 @@ pour notre compte (hébergeur, Brevo pour les courriels) **ne comptent pas** com
 | Infos personnelles → Autres infos | avatar choisi (identifiant d'une image fournie par l'app) | Oui | Non | Oui | Fonctionnalités de l'app |
 | Activité dans les applis → Autres actions | parties jouées, scores, niveaux, étoiles, fusions vues, cartes débloquées | Oui | Non | Non | Fonctionnalités de l'app |
 | Identifiants d'appareil ou autres | Android ID, transmis à l'activation d'un code | Oui | Non | Non | Prévention de la fraude (liaison code ↔ appareil) |
+| Infos et performances de l'appli → Diagnostics | infos techniques sur l'appareil, l'app et les performances, **envoyées à Google par ML Kit** (lecture de QR code, `mobile_scanner`) | Oui | Voir ci-dessous | Non | Fonctionnalités de l'app |
+
+**Google ML Kit** (bibliothèque de lecture de QR code embarquée par `mobile_scanner`) transmet
+à Google des données techniques (modèle d'appareil, version de l'app, mesures de
+performance, identifiant d'installation). Google le documente sur
+<https://developers.google.com/ml-kit/android-data-disclosure> et demande aux développeurs
+d'en tenir compte dans cette section. **Relire cette page au moment de remplir le
+formulaire** et reporter exactement ce qu'elle indique (catégories, partage, finalité).
+L'image de la caméra, elle, n'est jamais envoyée.
 
 **Non collectés** : position, contacts, photos, fichiers, audio, données de santé ou
 financières, historique de navigation. **Aucun SDK de publicité, d'analyse d'audience
-ni de suivi des plantages** n'est intégré (vérifié dans `trialgo/pubspec.yaml`).
+ni de suivi des plantages** n'est intégré (vérifié dans `trialgo/pubspec.yaml`) ; seul ML Kit
+(ci-dessus) envoie des diagnostics techniques à Google.
 
 ### Points à connaître pour répondre juste
 

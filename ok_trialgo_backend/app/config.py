@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     # only) : utile en dev local sans cle. En prod, la cle est
     # obligatoire et un envoi log-only doit etre detecte.
     BREVO_API_KEY: str = ""
-    BREVO_SENDER_EMAIL: str = "noreply@trialgo.app"
+    BREVO_SENDER_EMAIL: str = "noreply@mixalgo.com"
     BREVO_SENDER_NAME: str = "MIXALGO"
     # URL du STUDIO ADMIN (dashboard.mixalgo.com en production). Ne
     # sert plus qu'au lien du courriel « vous etes administrateur ».

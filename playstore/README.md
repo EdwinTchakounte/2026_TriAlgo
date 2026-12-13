@@ -77,8 +77,10 @@ Dans les deux cas, garder le keystore et son mot de passe en **sauvegarde chiffr
 poste** : les perdre interdit toute mise à jour (voir `CLAUDE.md`, « Signature Android »).
 
 **Le versionCode** (le nombre après `+` dans `trialgo/pubspec.yaml`) est passé à
-**`1.0.1+2`** le 2026-12-13, et l'APK du site a été reconstruit dans cette version. Chaque
-nouvel envoi à Play doit l'augmenter (`1.0.2+3`, etc.).
+**`1.0.1+2`** le 2026-12-13. **Mettre en ligne sur mixalgo.com un APK de cette version**
+(`flutter build apk --release -t lib/main_wireframe.dart`) : c'est elle qui contient la
+suppression de compte et la page légale à jour. Chaque nouvel envoi à Play doit augmenter
+le versionCode (`1.0.2+3`, etc.).
 
 ## La marche à suivre
 
