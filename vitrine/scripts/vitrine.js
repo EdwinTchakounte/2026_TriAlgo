@@ -1218,7 +1218,19 @@
       return;
     }
 
-    if (!/android/i.test(marque)) return;
+    if (!/android/i.test(marque)) {
+      // UN ORDINATEUR (ou un iPhone) : l'APK n'y s'installe pas. Le
+      // bouton « Jouer dans le navigateur » devient le bouton
+      // principal et passe devant ; l'APK reste, en second, pour qui
+      // veut l'envoyer sur un telephone.
+      var web = document.getElementById('bouton-navigateur');
+      if (web && bouton && bouton.parentNode) {
+        web.classList.add('bouton--plein');
+        bouton.classList.remove('bouton--plein');
+        bouton.parentNode.insertBefore(web, bouton);
+      }
+      return;
+    }
     if (pont) pont.remove();
     if (bouton) bouton.lastChild.textContent = ' Installer sur cet appareil';
   }

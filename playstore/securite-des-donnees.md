@@ -1,0 +1,49 @@
+# Section « Sécurité des données » de la Play Console
+
+Réponses à reporter dans **Play Console → Contenu de l'application → Sécurité des données**.
+Elles décrivent ce que fait le code au 2026-12-13 (app joueur `trialgo/`, API
+`ok_trialgo_backend/`). **Si le code change, ces réponses doivent changer avec lui** :
+une déclaration fausse est un motif de retrait de l'app.
+
+## Questions générales
+
+| Question | Réponse | Pourquoi |
+|---|---|---|
+| L'app collecte-t-elle ou partage-t-elle des données utilisateur ? | **Oui** | Compte, progression, identifiant d'appareil |
+| Toutes les données sont-elles chiffrées en transit ? | **Oui** | API et images uniquement en HTTPS (`api.mixalgo.com`, HSTS) |
+| L'utilisateur peut-il demander la suppression de ses données ? | **Oui, une fois le point bloquant n° 1 du README traité** | Aujourd'hui **aucune** suppression de compte n'existe : voir `README.md` |
+
+## Données collectées
+
+« Partagées » au sens de Google = transmises à un tiers. Les sous-traitants qui agissent
+pour notre compte (hébergeur, Brevo pour les courriels) **ne comptent pas** comme un partage.
+
+| Catégorie Google | Donnée | Collectée | Partagée | Facultative | Finalité |
+|---|---|---|---|---|---|
+| Infos personnelles → Adresse e-mail | e-mail du compte | Oui | Non | Non | Gestion du compte, courriels de service |
+| Infos personnelles → Nom | pseudo (`username`) | Oui | Non | Oui (modifiable) | Fonctionnalités de l'app (classement) |
+| Activité dans les applis → Autres actions | parties jouées, scores, niveaux, étoiles, fusions vues, cartes débloquées | Oui | Non | Non | Fonctionnalités de l'app |
+| Identifiants d'appareil ou autres | Android ID, transmis à l'activation d'un code | Oui | Non | Non | Prévention de la fraude (liaison code ↔ appareil) |
+
+**Non collectés** : position, contacts, photos, fichiers, audio, données de santé ou
+financières, historique de navigation. **Aucun SDK de publicité, d'analyse d'audience
+ni de suivi des plantages** n'est intégré (vérifié dans `trialgo/pubspec.yaml`).
+
+### Points à connaître pour répondre juste
+
+- **Mot de passe** : stocké uniquement sous forme de condensat bcrypt. Google ne demande
+  pas de le déclarer comme donnée distincte (il relève de la gestion du compte).
+- **Caméra** (`android.permission.CAMERA`) : sert à lire un QR code en mode collectif.
+  L'image est traitée **sur l'appareil** et n'est jamais envoyée : ce n'est **pas** une
+  donnée collectée au sens de Google. La permission doit être expliquée dans la fiche
+  si Google le demande.
+- **Adresse IP** : l'API l'inscrit dans les compteurs du limiteur de débit
+  (`rate_limit_buckets`), qui ne servent qu'à bloquer les attaques. Les compteurs de plus
+  de 24 h sont effacés **au démarrage de l'API** (`purger_fenetres_expirees`) : entre deux
+  redémarrages, ils peuvent donc durer plus longtemps. Traitement de sécurité, que Google
+  n'impose pas de déclarer ; une purge périodique le rendrait réellement éphémère.
+- **Polices** : `google_fonts` télécharge les polices depuis les serveurs de Google au
+  premier lancement. Aucune donnée de l'utilisateur n'y est envoyée, mais Google voit
+  passer l'adresse IP de l'appareil. À mentionner dans la politique de confidentialité.
+- **Préférences de courriel** (`email_preferences`) : choix de l'utilisateur, rattachés
+  au compte ; rien à déclarer en plus de l'e-mail.

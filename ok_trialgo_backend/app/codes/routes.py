@@ -140,10 +140,23 @@ async def activate_code(
 
     # ---- A partir d'ici, le code est valide pour cet user ----
 
+    # NAVIGATEUR (PC, Flutter web) : AUCUN lien a l'appareil.
+    # Decision Algomaat du 2026-12-13 : sur le web, le jeu suit le
+    # COMPTE, pas la machine. Un navigateur n'a pas d'identifiant
+    # stable (un UUID range dans le localStorage, perdu au moindre
+    # vidage de cache) : le compter comme un appareil bloquerait en
+    # quelques jours un joueur qui alterne telephone et PC. Et la
+    # protection qui compte est deja tenue ailleurs : UN CODE = UN
+    # COMPTE (voir plus bas et le reset SAV). L'app web prefixe son
+    # identifiant par « web- » (profile_service.dart, getDeviceId).
+    # Une activation web n'ecrit donc jamais device_id et ne consomme
+    # aucun changement ; le premier telephone reste le premier appareil.
+    appareil_web = body.device_id.startswith("web-")
+
     # CAS A : Premiere activation (pas encore de user assigne).
     if code.assigned_to is None:
         code.assigned_to = user.id
-        code.device_id = body.device_id
+        code.device_id = None if appareil_web else body.device_id
         code.activated_at = datetime.now(timezone.utc)
         # UN CODE = UN COMPTE. Apres un « reset SAV », le code est
         # revenu vierge, mais la partie de son ancien titulaire existe
@@ -198,8 +211,14 @@ async def activate_code(
             changes_left=code.max_device_changes,
         )
 
-    # CAS B : Re-activation sur le MEME device (RAS).
-    if code.device_id == body.device_id:
+    # CAS B : Re-activation sur le MEME device (RAS) -- ou depuis un
+    # navigateur, qui n'est jamais un changement d'appareil.
+    # CAS B bis : premier telephone apres une activation web. Le code
+    # n'avait pas encore d'appareil : celui-ci devient le premier, sans
+    # rien consommer.
+    if not appareil_web and code.device_id is None:
+        code.device_id = body.device_id
+    if appareil_web or code.device_id == body.device_id:
         await db.commit()  # no-op mais conservatif
         return ActivateCodeOut(
             success=True,

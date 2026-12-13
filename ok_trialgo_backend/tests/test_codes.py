@@ -302,6 +302,48 @@ async def test_reset_sav_puis_autre_compte_retire_l_ancien_acces(client, session
     assert titulaires == {uuid.UUID(autre.id)}
 
 
+# -------------------------------------------------------------
+# NAVIGATEUR : le jeu suit le compte, pas la machine (option 3)
+# -------------------------------------------------------------
+async def test_navigateur_ne_consomme_aucun_changement(client, session, joueur, code):
+    # Telephone, puis cinq navigateurs differents, puis retour au
+    # telephone : rien n'est consomme, le code ne se bloque pas.
+    assert (await _activer(client, joueur, device="android-1"))["changes_left"] == 3
+    for i in range(5):
+        res = await _activer(client, joueur, device=f"web-{i}")
+        assert res["success"] is True and res["changes_left"] == 3, res
+    assert (await _activer(client, joueur, device="android-1"))["changes_left"] == 3
+
+    c = await session.get(ActivationCode, "TRIO-0001")
+    assert c.device_id == "android-1"
+    assert c.device_changes_count == 0
+    assert c.is_blocked is False
+
+
+async def test_premiere_activation_web_puis_telephone(client, session, joueur, code):
+    # Acheteur sans telephone Android : il active sur PC. Le jour ou il
+    # installe l'APK, ce telephone devient le PREMIER appareil.
+    res = await _activer(client, joueur, device="web-pc")
+    assert res["success"] is True
+    c = await session.get(ActivationCode, "TRIO-0001")
+    assert c.assigned_to is not None and c.device_id is None
+
+    res = await _activer(client, joueur, device="android-1")
+    assert res["success"] is True and res["changes_left"] == 3
+    session.expire_all()
+    c = await session.get(ActivationCode, "TRIO-0001")
+    assert c.device_id == "android-1" and c.device_changes_count == 0
+
+
+async def test_navigateur_ne_contourne_pas_un_code_d_un_autre_compte(client, joueur, code):
+    # Le web ne lie pas l'appareil, mais le code reste a UN compte.
+    await _activer(client, joueur, device="web-a")
+    autre = await inscrire(client)
+    res = await _activer(client, autre, device="web-b")
+    assert res["success"] is False
+    assert res["reason"] == "already_assigned_other"
+
+
 async def test_patch_404(client, admin):
     r = await client.patch(f"{ADMIN}/INCONNU", headers=admin.headers, json={"is_active": False})
     assert r.status_code == 404

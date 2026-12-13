@@ -44,9 +44,18 @@ nettoyer() {
 }
 trap nettoyer EXIT
 
-echo "==> Images"
-docker build -q -t trialgo-api:tests-base . >/dev/null
-docker build -q -t trialgo-api:tests -f tests/Dockerfile . >/dev/null
+# TRIALGO_TESTS_SANS_BUILD=1 reutilise les images deja construites.
+# Le code etant MONTE au lancement (voir plus bas), une image ne
+# vieillit que si requirements.lock.txt change. Utile quand PyPI ne
+# repond pas : la reconstruction attendrait un telechargement sans
+# fin, alors que rien de ce qu'elle produirait n'a change.
+if [ "${TRIALGO_TESTS_SANS_BUILD:-0}" = "1" ] && docker image inspect trialgo-api:tests >/dev/null 2>&1; then
+  echo "==> Images existantes reutilisees (TRIALGO_TESTS_SANS_BUILD=1)"
+else
+  echo "==> Images"
+  docker build -q -t trialgo-api:tests-base . >/dev/null
+  docker build -q -t trialgo-api:tests -f tests/Dockerfile . >/dev/null
+fi
 
 echo "==> Base PostgreSQL jetable"
 docker network create "$ID" >/dev/null
