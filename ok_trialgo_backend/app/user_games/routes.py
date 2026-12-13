@@ -129,7 +129,7 @@ async def get_my_game(
     if not ug:
         # 404 sans leak : on ne dit pas si le jeu existe ou pas,
         # juste que l'user n'a pas active ce jeu.
-        raise HTTPException(404, "Jeu non active pour cet utilisateur")
+        raise HTTPException(404, "Ce jeu n'est pas activé sur votre compte.")
     sec = await _apply_refill_persist(db, ug)
     await db.commit()
     return _to_out(ug, sec)

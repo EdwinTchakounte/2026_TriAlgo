@@ -80,7 +80,7 @@ async def record_session(
         )
     )
     if not ug:
-        raise HTTPException(403, "Jeu non active pour cet utilisateur")
+        raise HTTPException(403, "Ce jeu n'est pas activé sur votre compte.")
 
     # 2. INSERT historique.
     session = UserSession(

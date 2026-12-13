@@ -108,7 +108,7 @@ async def exchange_for_life(
         return ExchangeOut(
             success=False,
             reason="no_game_selected",
-            message="Aucun jeu selectionne",
+            message="Aucun jeu sélectionné.",
             stars_after=user.stars,
         )
 
@@ -132,7 +132,7 @@ async def exchange_for_life(
         return ExchangeOut(
             success=False,
             reason="game_not_activated",
-            message="Jeu non active pour cet utilisateur",
+            message="Ce jeu n'est pas activé sur votre compte.",
             stars_after=user.stars,
         )
 
@@ -154,7 +154,7 @@ async def exchange_for_life(
 
     return ExchangeOut(
         success=True,
-        message="Echange reussi",
+        message="Échange réussi.",
         stars_after=user.stars,
         lives_after=ug.lives,
         max_lives_after=ug.max_lives,

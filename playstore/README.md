@@ -43,6 +43,7 @@ Les visuels se régénèrent depuis les sources de la marque :
 | Suppression de compte dans l'app et sur le web | ✅ fait (Paramètres → Supprimer mon compte ; `mixalgo.com/supprimer-mon-compte`) |
 | Politique de confidentialité publiée | ✅ fait (`mixalgo.com/confidentialite`) |
 | Boîte `contact@mixalgo.com` | ⚠️ **à vérifier** : le domaine reçoit le courrier (MX chez LWS), mais l'existence de la boîte n'a pas pu être vérifiée d'ici |
+| APK 1.0.1 sur mixalgo.com | ⚠️ **à mettre en ligne** : l'APK du site est encore la 1.0.0, sans suppression de compte |
 | Captures d'écran | ❌ **à produire**, voir `captures/README.md` |
 | Compte de test pour l'examen Google | ❌ **à créer**, voir `classification-et-public.md` §3 |
 | Compte Play Console | ❌ à ouvrir (compte **personnel**) |
