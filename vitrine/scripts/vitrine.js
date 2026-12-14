@@ -81,58 +81,118 @@
     return copie;
   }
 
-  // Reecrit une <figure class="illu"> pour une autre carte. `url`
-  // est optionnelle : fournie par le studio, elle remplace le
-  // visuel embarque (et le srcset, qui n'aurait plus de sens).
-  function poserIllu(figure, code, url, libelle) {
-    if (!figure) return;
-    var image = figure.querySelector('img');
-    if (image) {
-      if (url) {
-        image.removeAttribute('srcset');
-        image.src = url;
-      } else {
-        image.srcset = visuel(code, 480) + ' 480w, ' + visuel(code, 960) + ' 960w';
-        image.src = visuel(code, 480);
-      }
-      // Une image decorative (alt vide) le reste.
-      if (image.getAttribute('alt') !== '') {
-        image.alt = 'Carte ' + (libelle || nom(code)) + (code ? ' (' + code + ')' : '');
-      }
-    }
-    var etiquette = figure.querySelector('.illu__code');
-    if (etiquette) {
-      etiquette.textContent = code || '';
-      etiquette.hidden = !code;
-    }
-  }
-
   // ---- Une CARTE, d'ou qu'elle vienne -------------------------
   // Deux origines possibles pour une image de la page :
   //   - un original embarque dans assets/, connu par son CODE ;
   //   - une image publiee depuis le studio, connue par son URL.
-  // Les blocs qui manipulent des trios (eventail, regle, partie) ne
-  // veulent pas savoir laquelle : ils recoivent un objet unique
-  //   { cle, code, url, nom }
-  // ou `cle` sert a comparer deux cartes (le code pour un original,
-  // l'URL pour une image du studio).
+  // Les blocs qui manipulent des cartes (eventail, regle, partie,
+  // bandeau, deck) ne veulent pas savoir laquelle : ils recoivent un
+  // objet unique
+  //   { cle, code, nom, fichier, url }
+  //   cle      sert a comparer deux cartes ;
+  //   code     l'etiquette affichee en surimpression (illu__code) ;
+  //   fichier  le code d'un ORIGINAL embarque (B3 -> B3-480.webp et
+  //            B3-960.webp), ou null ;
+  //   url      l'adresse d'une image du studio, ou null.
+  //
+  // UN ORIGINAL PUBLIE PAR LE STUDIO RESTE UN ORIGINAL
+  // --------------------------------------------------
+  // Le document du studio peut pointer vers nos propres fichiers
+  // (https://mixalgo.com/assets/originaux/B3-960.webp) : c'est le
+  // cas du document d'amorcage, qui recopie le contenu de cette page
+  // (vitrine/outils/generer_document_accueil.py). Une telle URL est
+  // reconnue et redevient un original : la page retrouve son srcset
+  // 480/960 (le navigateur choisit la taille, comme dans le HTML),
+  // sa description detaillee dans l'alt, et la MEME cle quelle que
+  // soit la taille publiee. Sans ce dernier point, B3-480 (galerie)
+  // et B3-960 (trio) seraient deux cartes differentes pour la
+  // partie de demonstration, qui pourrait proposer la bonne reponse
+  // une seconde fois parmi les leurres.
+  var ORIGINAL = /^(?:https?:\/\/(?:www\.)?mixalgo\.com)?\/assets\/originaux\/([A-Za-z0-9]+)-(?:480|960)\.webp$/;
+
+  function originalDe(url) {
+    if (typeof url !== 'string') return null;
+    // Meme origine que la page (developpement local) : chemin seul.
+    var chemin = url.indexOf(location.origin + '/') === 0 ? url.slice(location.origin.length) : url;
+    var trouve = ORIGINAL.exec(chemin);
+    return trouve ? trouve[1] : null;
+  }
+
+  // Les descriptions detaillees des originaux, lues dans le HTML au
+  // demarrage (« Carte KEZEU (B3) : une combattante en armure... »).
+  // Elles ne sont ecrites qu'une fois, dans la page : le script les
+  // reprend au lieu de les recopier, et un alt reecrit reste aussi
+  // riche que celui du HTML.
+  var DESCRIPTIONS = {};
+  function lireLesDescriptions() {
+    document.querySelectorAll('figure.illu').forEach(function (figure) {
+      var image = figure.querySelector('img');
+      var code = figure.querySelector('.illu__code');
+      var alt = image && image.getAttribute('alt');
+      if (code && alt && !DESCRIPTIONS[code.textContent]) DESCRIPTIONS[code.textContent] = alt;
+    });
+  }
+
   function carteEmbarquee(code) {
-    return { cle: code, code: code, url: null, nom: nom(code) };
+    return { cle: code, code: code, nom: nom(code), fichier: code, url: null };
   }
 
   function carteStudio(element) {
     var url = element && urlSure(element.image_url);
     if (!url) return null;
-    var code = (element.code || '').trim();
-    return { cle: url, code: code, url: url, nom: (element.nom || '').trim() || code };
-  }
-
-  function poserCarte(figure, carte) {
-    poserIllu(figure, carte.code, carte.url, carte.nom);
+    var fichier = originalDe(url);
+    var code = (element.code || '').trim() || fichier || '';
+    // Le nom connu d'un original sert de repli ; jamais pour une
+    // image du studio, dont le code peut venir d'un autre deck.
+    var libelle = (element.nom || '').trim() || (fichier ? nom(code) : code);
+    return { cle: fichier || url, code: code, nom: libelle,
+             fichier: fichier, url: fichier ? null : url };
   }
 
   function urlDeCarte(carte, largeur) {
-    return carte.url || visuel(carte.code, largeur);
+    return carte.fichier ? visuel(carte.fichier, largeur) : carte.url;
+  }
+
+  // Le texte alternatif d'une carte : la description du HTML quand
+  // elle existe et qu'elle parle bien de cette carte (meme nom),
+  // sinon « Carte NOM (CODE) ».
+  function altDe(carte) {
+    var description = carte.fichier && DESCRIPTIONS[carte.fichier];
+    if (description && carte.nom === nom(carte.fichier)) return description;
+    var libelle = carte.nom || carte.code || '';
+    return 'Carte ' + libelle + (carte.code && carte.code !== libelle ? ' (' + carte.code + ')' : '');
+  }
+
+  // Le nom a afficher sous une carte : son nom s'il est connu,
+  // sinon son code, qui est ce qu'on prononce autour d'une table.
+  function libelleDe(carte) {
+    return carte.nom || carte.code || '';
+  }
+
+  // Reecrit une <figure class="illu"> pour une autre carte. Les
+  // attributs `sizes`, `width`, `loading` du HTML restent en place :
+  // ils dependent de l'emplacement, pas de la carte.
+  function poserCarte(figure, carte) {
+    if (!figure || !carte) return;
+    var image = figure.querySelector('img');
+    if (image) {
+      if (carte.fichier) {
+        image.srcset = visuel(carte.fichier, 480) + ' 480w, ' + visuel(carte.fichier, 960) + ' 960w';
+        image.src = visuel(carte.fichier, 480);
+      } else {
+        // Une image du studio n'a qu'une taille : un srcset
+        // d'original laisse en place la remplacerait.
+        image.removeAttribute('srcset');
+        image.src = carte.url;
+      }
+      // Une image decorative (alt vide) le reste.
+      if (image.getAttribute('alt') !== '') image.alt = altDe(carte);
+    }
+    var etiquette = figure.querySelector('.illu__code');
+    if (etiquette) {
+      etiquette.textContent = carte.code || '';
+      etiquette.hidden = !carte.code;
+    }
   }
 
   // Une image est-elle prete a s'afficher sans clignoter ? On
@@ -801,12 +861,30 @@
 
   // Les trios du studio deviennent les lecons de la regle. Sans
   // phrase fournie, on enonce simplement l'equation.
+  //
+  // Une phrase du studio IDENTIQUE, au texte pres, a l'une de nos
+  // phrases constantes reprend la version de ce fichier, avec ses
+  // mises en valeur (<strong>). C'est le cas du document d'amorcage,
+  // qui recopie nos phrases en texte brut (le contrat n'accepte pas
+  // de HTML) : sans cette reprise, publier la page telle quelle lui
+  // ferait perdre ses mots soulignes. Seule la chaine CONSTANTE est
+  // interpretee en HTML, jamais celle du studio.
+  function texteBrut(html) {
+    return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  }
+
   function remplacerLecons(trios) {
     if (!regle || !trios.length) return;
     regle.remplacer(trios.map(function (t) {
+      if (t.lecture) {
+        var connue = LECONS.filter(function (l) {
+          return texteBrut(l.lecture) === t.lecture.replace(/\s+/g, ' ');
+        })[0];
+        if (connue) return { e: t.e, c: t.c, r: t.r, lecture: connue.lecture, html: true };
+      }
       var lecture = t.lecture ||
-        ((t.e.nom || '?') + ' donne la forme, ' + (t.c.nom || '?') +
-         ' la transforme : ' + (t.r.nom || '?') + ' hérite des deux.');
+        (libelleDe(t.e) + ' donne la forme, ' + libelleDe(t.c) +
+         ' la transforme : ' + libelleDe(t.r) + ' hérite des deux.');
       return { e: t.e, c: t.c, r: t.r, lecture: lecture, html: false };
     }));
   }
@@ -899,6 +977,11 @@
       e: document.querySelector('#jeu-e .illu'),
       c: document.querySelector('#jeu-c .illu'),
       r: document.querySelector('#jeu-r .illu'),
+      rFace: document.getElementById('jeu-r'),
+      dos: document.getElementById('jeu-dos'),
+      eNom: document.getElementById('jeu-e-nom'),
+      cNom: document.getElementById('jeu-c-nom'),
+      rNom: document.getElementById('jeu-r-nom'),
       mystere: document.getElementById('jeu-mystere'),
       consigne: document.getElementById('jeu-consigne'),
       choix: Array.prototype.slice.call(document.querySelectorAll('#jeu-choix .choix')),
@@ -910,6 +993,21 @@
       debut: document.getElementById('jeu-debut'),
       lancer: document.getElementById('jeu-lancer')
     };
+
+    // Les legendes du plateau (role + nom). Chaque champ peut manquer
+    // dans un HTML plus ancien : on ecrit seulement ce qui existe.
+    function ecrire(noeud, texte) { if (noeud) noeud.textContent = texte; }
+
+    // La case mystere, cachee ou revelee. Tant qu'elle est cachee, la
+    // face (et son alt, qui nomme la reponse !) est retiree de
+    // l'arbre d'accessibilite : un lecteur d'ecran ne doit pas
+    // souffler la solution. Le dos prend sa place, annonce comme
+    // « carte receptrice a trouver ».
+    function reveler(oui) {
+      el.mystere.classList.toggle('est-revele', oui);
+      if (el.rFace) el.rFace.setAttribute('aria-hidden', String(!oui));
+      if (el.dos) el.dos.setAttribute('aria-hidden', String(oui));
+    }
 
     var etat = null;          // la partie en cours
     var minuteur = null;      // requestAnimationFrame du chronometre
@@ -936,11 +1034,15 @@
       var options = melanger(leurresPour(trio).concat([trio[2]]));
 
       jeu.classList.remove('est-repondu', 'est-gagne');
-      el.mystere.classList.remove('est-revele');
+      reveler(false);
       el.consigne.className = 'jeu__consigne';
       el.consigne.textContent = 'Quelle carte naît de cette fusion ?';
       poserCarte(el.e, trio[0]);
       poserCarte(el.c, trio[1]);
+      ecrire(el.eNom, libelleDe(trio[0]));
+      ecrire(el.cNom, libelleDe(trio[1]));
+      // La reponse reste « ? » jusqu'a la revelation, comme le dos.
+      ecrire(el.rNom, '?');
 
       el.choix.forEach(function (bouton, i) {
         var carte = options[i];
@@ -949,8 +1051,11 @@
         bouton.disabled = false;
         bouton.classList.remove('est-juste', 'est-faux');
         bouton.setAttribute('data-cle', carte.cle);
-        bouton.setAttribute('aria-label', 'Choix ' + (i + 1) + ' : carte ' + (carte.nom || carte.code));
+        var libelle = libelleDe(carte);
+        bouton.setAttribute('aria-label', 'Choix ' + (i + 1) + ' : carte ' + libelle +
+          (carte.code && carte.code !== libelle ? ' (' + carte.code + ')' : ''));
         poserCarte(bouton.querySelector('.illu'), carte);
+        ecrire(bouton.querySelector('.choix__nom'), libelle);
       });
       // La face cachee ne prend la reponse qu'APRES le retournement
       // de la manche precedente : sinon le dos laisserait voir, une
@@ -1010,7 +1115,8 @@
         b.disabled = true;
         if (b.getAttribute('data-cle') === etat.reponse.cle) b.classList.add('est-juste');
       });
-      el.mystere.classList.add('est-revele');
+      reveler(true);
+      ecrire(el.rNom, libelleDe(etat.reponse));
 
       if (juste) {
         etat.justes++;
@@ -1018,13 +1124,13 @@
         etat.serie++;
         jeu.classList.add('est-gagne');
         el.consigne.className = 'jeu__consigne est-juste';
-        el.consigne.textContent = 'Fusion trouvée : ' + (etat.reponse.nom || etat.reponse.code) + '.';
+        el.consigne.textContent = 'Fusion trouvée : ' + libelleDe(etat.reponse) + '.';
       } else {
         etat.serie = 0;
         if (bouton) bouton.classList.add('est-faux');
         el.consigne.className = 'jeu__consigne est-faux';
         el.consigne.textContent = (bouton ? 'Raté' : 'Temps écoulé') +
-          ' : la réponse était ' + (etat.reponse.nom || etat.reponse.code) + '.';
+          ' : la réponse était ' + libelleDe(etat.reponse) + '.';
       }
       afficherCompteurs();
 
@@ -1100,8 +1206,11 @@
     var dialogue = document.getElementById('visionneuse');
     if (!grille) return;
 
-    if (plus && grille.querySelector('.est-replie')) {
-      plus.hidden = false;
+    // L'ecouteur est pose meme sans vignette repliee : le contenu du
+    // studio peut en replier plus tard (appliquerDeck). Les vignettes
+    // sont relues au clic, jamais memorisees ici.
+    if (plus) {
+      plus.hidden = !grille.querySelector('.est-replie');
       plus.addEventListener('click', function () {
         grille.querySelectorAll('.est-replie').forEach(function (li) { li.classList.remove('est-replie'); });
         plus.hidden = true;
@@ -1259,28 +1368,54 @@
     }, objet);
   }
 
+  // Un texte publie IDENTIQUE a celui de la page (au blanc pres) ne
+  // la touche pas. Le HTML porte des mises en valeur (<strong>) que
+  // textContent effacerait : republier le texte d'origine, ce que
+  // fait le document d'amorcage, laisse ainsi la page intacte.
+  function memeTexte(a, b) {
+    return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+  }
+
   function appliquerTextes(contenu) {
     document.querySelectorAll('[data-cms]').forEach(function (noeud) {
       var valeur = lire(contenu, noeud.getAttribute('data-cms'));
-      if (typeof valeur === 'string' && valeur.trim()) noeud.textContent = valeur.trim();
+      if (typeof valeur !== 'string' || !valeur.trim()) return;
+      if (memeTexte(noeud.textContent, valeur)) return;
+      noeud.textContent = valeur.trim();
     });
   }
 
-  function figureIllu(element) {
-    // Fabrique une <figure class="illu"> pour une image du studio.
+  // Fabrique une <figure class="illu"> pour une carte, sur le modele
+  // de celles du HTML : un original retrouve son srcset (et `sizes`,
+  // propre a chaque emplacement), une image du studio son URL seule.
+  // `avecNom` ajoute le nom en surimpression, comme dans la grille
+  // du deck, quand il apporte quelque chose de plus que le code.
+  function figureIllu(carte, sizes, avecNom) {
     var figure = document.createElement('figure');
     figure.className = 'illu';
     var image = document.createElement('img');
-    image.src = element.url;
+    if (carte.fichier) {
+      image.src = visuel(carte.fichier, 480);
+      image.srcset = visuel(carte.fichier, 480) + ' 480w, ' + visuel(carte.fichier, 960) + ' 960w';
+      if (sizes) image.sizes = sizes;
+    } else {
+      image.src = carte.url;
+    }
     image.width = 480; image.height = 600;
     image.loading = 'lazy'; image.decoding = 'async';
-    image.alt = 'Carte ' + (element.nom || element.code || '');
+    image.alt = altDe(carte);
     figure.appendChild(image);
-    if (element.code) {
+    if (carte.code) {
       var code = document.createElement('span');
       code.className = 'illu__code';
-      code.textContent = element.code;
+      code.textContent = carte.code;
       figure.appendChild(code);
+    }
+    if (avecNom && carte.nom && carte.nom !== carte.code) {
+      var etiquette = document.createElement('span');
+      etiquette.className = 'illu__nom';
+      etiquette.textContent = carte.nom;
+      figure.appendChild(etiquette);
     }
     return figure;
   }
@@ -1302,6 +1437,8 @@
   }
 
   // -- Le bandeau : la liste repartie sur deux rangees ------------
+  // Memes `sizes` que le HTML (13rem) : le navigateur choisit la
+  // meme taille d'original qu'avant la publication.
   function appliquerBandeau(elements) {
     var rangees = document.querySelectorAll('[data-cms="galerie-rangee"]');
     if (rangees.length !== 2 || elements.length < 4) return;
@@ -1313,42 +1450,58 @@
       // lot jusqu'a au moins dix, sinon la boucle laisserait un trou.
       var plein = lot.slice();
       while (plein.length < 10) plein = plein.concat(lot);
-      plein.forEach(function (g) { rangee.appendChild(decor(figureIllu(g))); });
+      plein.forEach(function (g) { rangee.appendChild(decor(figureIllu(g, '13rem'))); });
       var copie = document.createElement('div');
       copie.style.display = 'contents';
       copie.setAttribute('aria-hidden', 'true');
-      plein.forEach(function (g) { copie.appendChild(decor(figureIllu(g))); });
+      plein.forEach(function (g) { copie.appendChild(decor(figureIllu(g, '13rem'))); });
       rangee.appendChild(copie);
     });
   }
 
   // -- La grille du deck ------------------------------------------
+  // Meme forme que la grille du HTML : nom en surimpression, mention
+  // « Agrandir » pour les lecteurs d'ecran, et seules les DOUZE
+  // premieres vignettes visibles, les autres repliees derriere le
+  // bouton « Voir les N illustrations ».
+  var DECK_VISIBLES = 12;
+  var DECK_SIZES = '(max-width: 36rem) 46vw, (max-width: 56rem) 30vw, 280px';
+
   function appliquerDeck(elements) {
     var grille = document.getElementById('grille-deck');
     if (!grille || !elements.length) return;
     grille.textContent = '';
-    elements.forEach(function (g) {
+    elements.forEach(function (g, i) {
       var li = document.createElement('li');
+      if (i >= DECK_VISIBLES) li.className = 'est-replie';
       var bouton = document.createElement('button');
       bouton.type = 'button';
       bouton.className = 'vignette';
       bouton.setAttribute('data-curseur', 'Voir');
       bouton.setAttribute('data-code', g.code);
-      bouton.setAttribute('data-url', g.url);
-      bouton.setAttribute('data-nom', g.nom || g.code);
-      bouton.appendChild(figureIllu(g));
+      // La visionneuse montre le grand format : 960 pour un original.
+      bouton.setAttribute('data-url', urlDeCarte(g, 960));
+      bouton.setAttribute('data-nom', libelleDe(g));
+      bouton.appendChild(figureIllu(g, DECK_SIZES, true));
+      var agrandir = document.createElement('span');
+      agrandir.className = 'visuellement-cache';
+      agrandir.textContent = 'Agrandir';
+      bouton.appendChild(agrandir);
       li.appendChild(bouton);
       grille.appendChild(li);
     });
     var plus = document.getElementById('deck-plus');
-    if (plus) plus.hidden = true;
+    if (plus) {
+      plus.hidden = elements.length <= DECK_VISIBLES;
+      plus.textContent = 'Voir les ' + elements.length + ' illustrations';
+    }
   }
 
   // -- Les cartes posees sur la table du mode collectif -----------
   function appliquerCollectif(elements) {
     var images = document.querySelectorAll('#collectif .table img');
     elements.slice(0, images.length).forEach(function (g, i) {
-      images[i].src = g.url;
+      images[i].src = urlDeCarte(g, 480);
     });
   }
 
@@ -1405,7 +1558,9 @@
     // Les revelations d'abord (voir le bloc 1), puis tout ce qui
     // conditionne la navigation, puis le decor. Chaque bloc est
     // isole : une erreur dans l'un n'empeche pas les suivants.
-    [monterLesRevelations, monterLEntete, monterLeTiroir, monterLeCurseur,
+    // lireLesDescriptions AVANT tout bloc qui reecrit une image :
+    // elle lit les alt du HTML tel qu'il a ete servi.
+    [lireLesDescriptions, monterLesRevelations, monterLEntete, monterLeTiroir, monterLeCurseur,
      monterLEventail, monterLeReflet, monterLaRegle, monterLaPartie,
      monterLeDeck, adapterAuTerminal, monterLeContenu, monterLeCiel
     ].forEach(function (bloc) {

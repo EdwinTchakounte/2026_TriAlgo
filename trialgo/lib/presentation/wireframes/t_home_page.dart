@@ -67,9 +67,11 @@ import 'package:trialgo/presentation/wireframes/t_gallery_page.dart';
 import 'package:trialgo/presentation/wireframes/t_leaderboard_page.dart';
 import 'package:trialgo/presentation/wireframes/t_level_map_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
 import 'package:trialgo/presentation/wireframes/t_profile_page.dart';
 import 'package:trialgo/presentation/wireframes/t_settings_page.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
+import 'package:trialgo/domain/usecases/generate_logical_nodes_usecase.dart';
+import 'package:trialgo/presentation/wireframes/widgets/home/home_vitrine_cartes.dart';
 
 /// Home page refondue — hub principal du joueur.
 class THomePage extends ConsumerStatefulWidget {
@@ -97,6 +99,9 @@ class _THomePageState extends ConsumerState<THomePage>
   /// Liste des particules dorees qui derivent sur la page.
   final List<_HomeParticle> _particleList = [];
   final math.Random _rnd = math.Random();
+
+  /// Graine du melange des fusions montrees sur l'accueil.
+  final int _graineVitrine = DateTime.now().millisecondsSinceEpoch;
 
   @override
   void initState() {
@@ -222,7 +227,11 @@ class _THomePageState extends ConsumerState<THomePage>
                 _buildHeroCard(profile, progress),
                 const SizedBox(height: TSpacing.md),
                 _buildProgressBar(progress),
-                const SizedBox(height: TSpacing.xxl),
+                const SizedBox(height: TSpacing.xl),
+                // Les vraies cartes du jeu, en mouvement : une fusion
+                // qui change toute seule, puis le ruban du deck.
+                ..._buildVitrineCartes(pool),
+                const SizedBox(height: TSpacing.xl),
                 SectionHeader(title: TLocale.of(context)('home.discover')),
                 _buildDiscoverRow(profile),
                 const SizedBox(height: TSpacing.lg),
@@ -239,6 +248,44 @@ class _THomePageState extends ConsumerState<THomePage>
         ],
       ),
     );
+  }
+
+  // =============================================================
+  // WIDGET : les cartes du jeu en mouvement (voir home_vitrine_cartes)
+  // =============================================================
+  List<Widget> _buildVitrineCartes(LogicalNodesPool pool) {
+    final tr = TLocale.of(context);
+    // Les fusions D1 : ce sont les noeuds natifs, E + C = R au sens
+    // propre. Melangees une fois par ouverture de l'accueil.
+    final trios = pool.tablesD1
+        .expand((t) => t)
+        .map((n) => [n.cardA, n.cardB, n.cardC])
+        .toList()
+      // Graine fixee pour la vie de l'ecran : l'ordre ne change pas a
+      // chaque reconstruction (sinon le trio sauterait d'une fusion a
+      // l'autre a chaque mise a jour du profil).
+      ..shuffle(math.Random(_graineVitrine));
+    if (trios.isEmpty) return const [];
+    final vues = <String>{};
+    final cartes = [
+      for (final t in trios)
+        for (final c in t)
+          if (vues.add(c.id)) c,
+    ];
+    return [
+      SectionHeader(title: tr('home.fusions')),
+      const SizedBox(height: TSpacing.sm),
+      VitrineTrios(
+        trios: trios.take(12).toList(),
+        libellesRoles: [
+          tr('game.emettrice'),
+          tr('game.cable'),
+          tr('game.receptrice'),
+        ],
+      ),
+      const SizedBox(height: TSpacing.lg),
+      RubanCartes(cartes: cartes.take(24).toList()),
+    ];
   }
 
   // =============================================================
@@ -262,7 +309,7 @@ class _THomePageState extends ConsumerState<THomePage>
               child: Opacity(opacity: 0.18, child: child),
             );
           },
-          child: Image.asset(MockData.logo, height: 220, fit: BoxFit.contain),
+          child: const LogoMixalgo(height: 220, halo: false),
         ),
       ),
     );

@@ -30,18 +30,13 @@ class MockData {
   // ---------------------------------------------------------------
   // CHEMIN DES ASSETS LOCAUX (mascottes)
   // ---------------------------------------------------------------
-  // Les mascottes du jeu sont dans le dossier statics/.
-  // Enregistrees dans pubspec.yaml sous la cle "assets".
+  // Les anciennes mascottes TRIALGO (statics/img1.jpeg, img2.jpeg)
+  // ont ete retirees : partout ou elles apparaissaient, l'ecran
+  // montre desormais le logo MIXALGO (widget LogoMixalgo).
   // ---------------------------------------------------------------
 
-  /// Chemin vers la mascotte principale (trio de personnages).
-  static const String mascotMain = 'statics/img1.jpeg';
-
-  /// Chemin vers la mascotte secondaire (duo de personnages).
-  static const String mascotDuo = 'statics/img2.jpeg';
-
-  /// Chemin vers le logo officiel TRIALGO.
-  static const String logo = 'statics/logo.png';
+  /// Chemin vers le logo MIXALGO detoure (fond transparent).
+  static const String logo = 'statics/logo_mixalgo.webp';
 
   // ---------------------------------------------------------------
   // UTILISATEUR FICTIF

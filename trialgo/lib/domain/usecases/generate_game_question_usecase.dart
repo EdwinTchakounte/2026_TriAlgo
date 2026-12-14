@@ -103,6 +103,36 @@ class GameQuestion {
   /// Cle de tracking unique de la question.
   String get trackingKey => sourceLogicalNode.trackingKey;
 
+  // =============================================================
+  // PLACE DE LA CARTE MASQUEE DANS L'EQUATION
+  // =============================================================
+  // Le trio se lit cardA + cardB = cardC (emettrice + cable =
+  // receptrice). La config dit laquelle est cachee :
+  //   A -> cardC (la receptrice, place 2)
+  //   B -> cardB (le cable,      place 1)
+  //   C -> cardA (l'emettrice,   place 0)
+  //
+  // L'interface s'en sert pour poser le « ? » A SA PLACE. Elle
+  // rangeait auparavant les deux cartes visibles dans les places 0
+  // et 1 et le « ? » toujours en place 2 : en config B, la
+  // receptrice s'affichait sous l'etiquette « Cable » et le cable
+  // manquant apres le « = ». Le joueur lisait une equation fausse.
+  // =============================================================
+
+  /// Place de la carte masquee : 0 emettrice, 1 cable, 2 receptrice.
+  int get placeMasquee => switch (config) {
+        'B' => 1,
+        'C' => 0,
+        _ => 2,
+      };
+
+  /// Les trois cartes dans l'ordre de l'equation E + C = R.
+  List<GraphCardEntity> get trioOrdonne => [
+        sourceLogicalNode.cardA,
+        sourceLogicalNode.cardB,
+        sourceLogicalNode.cardC,
+      ];
+
   /// Cree une question de jeu.
   const GameQuestion({
     required this.visibleCards,

@@ -35,7 +35,7 @@ import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/app_text_field.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Ecran de demande de reinitialisation de mot de passe.
@@ -176,7 +176,7 @@ class _TForgotPasswordPageState extends State<TForgotPasswordPage>
       mainAxisSize: MainAxisSize.min,
       children: [
         // --- Logo TRIALGO (coherence avec auth page) ---
-        _buildMascot(MockData.logo, height: 100),
+        _buildMascot(height: 100),
         const SizedBox(height: TSpacing.xl),
 
         // --- Copy conversationnelle ---
@@ -308,8 +308,8 @@ class _TForgotPasswordPageState extends State<TForgotPasswordPage>
         ),
         const SizedBox(height: TSpacing.xxl),
 
-        // --- Mascotte trio (sensation d'etre accompagne) ---
-        _buildMascot(MockData.mascotMain, height: 100),
+        // --- Logo MIXALGO (les anciennes mascottes TRIALGO sont retirees) ---
+        _buildMascot(height: 100),
         const SizedBox(height: TSpacing.xxl),
 
         // --- Bouton retour ---
@@ -328,7 +328,7 @@ class _TForgotPasswordPageState extends State<TForgotPasswordPage>
   // WIDGET : mascotte avec float subtil
   // =============================================================
 
-  Widget _buildMascot(String asset, {required double height}) {
+  Widget _buildMascot({required double height}) {
     return AnimatedBuilder(
       animation: _mascotFloat,
       builder: (context, child) {
@@ -341,7 +341,7 @@ class _TForgotPasswordPageState extends State<TForgotPasswordPage>
         );
       },
       child: Center(
-        child: Image.asset(asset, height: height, fit: BoxFit.contain),
+        child: LogoMixalgo(height: height),
       ),
     );
   }

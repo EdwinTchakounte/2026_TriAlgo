@@ -36,6 +36,7 @@
 # =============================================================
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +49,7 @@ from ..config import settings
 from ..db import get_db
 from ..storage import get_storage
 from .models import SiteContent
-from .schemas import SiteContentIn, SiteContentOut, SiteImageOut
+from .schemas import AccueilContent, SiteContentIn, SiteContentOut, SiteImageOut
 
 public_router = APIRouter()
 admin_router = APIRouter()
@@ -139,18 +140,34 @@ async def put_admin_accueil(
     db: Annotated[AsyncSession, Depends(get_db)],
     admin: Annotated[User, Depends(get_current_admin)],
 ) -> SiteContentOut:
+    return await enregistrer_accueil(db, body.contenu, admin.id)
+
+
+async def enregistrer_accueil(
+    db: AsyncSession,
+    contenu_valide: AccueilContent,
+    auteur_id: UUID | None,
+) -> SiteContentOut:
+    """Ecrit le document (deja valide) a la place de l'ancien.
+
+    Partagee par le PUT et par la commande d'amorcage
+    (app/site/amorcer.py) : une seule facon d'ecrire le document,
+    donc un seul format stocke, quel que soit le chemin d'entree.
+
+    `auteur_id` : l'admin qui publie, ou None pour une ecriture faite
+    en ligne de commande (aucun compte derriere).
+    """
     # exclude_none : on ne stocke que ce qui est renseigne. Le JSON
     # publie reste lisible, et "absent" a un seul sens pour la vitrine.
-    contenu = body.contenu.model_dump(mode="json", exclude_none=True)
-    admin_id = admin.id
+    contenu = contenu_valide.model_dump(mode="json", exclude_none=True)
 
     row = await db.get(SiteContent, CLE_ACCUEIL)
     if row is None:
-        row = SiteContent(cle=CLE_ACCUEIL, contenu=contenu, maj_par=admin_id)
+        row = SiteContent(cle=CLE_ACCUEIL, contenu=contenu, maj_par=auteur_id)
         db.add(row)
     else:
         row.contenu = contenu
-        row.maj_par = admin_id
+        row.maj_par = auteur_id
         # server_default ne joue qu'a l'INSERT : a la mise a jour, la
         # date doit etre posee explicitement.
         row.maj_le = func.now()

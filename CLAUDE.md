@@ -715,8 +715,36 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   (`mixalgo.com/confidentialite`), source unique de la politique.
 - Compteurs du limiteur (adresses IP) purgés au démarrage **et toutes les 6 h**
   (`app/main.py`), pour tenir la promesse de la politique.
-- Logo de l'app (`statics/logo.png`) : l'ancien « TriAlgo » remplacé par l'icône MIXALGO.
-- Version **1.0.1+2**.
+- Logo de l'app : l'ancien « TriAlgo » remplacé par MIXALGO (voir plus bas, `LogoMixalgo`).
+- Version **1.0.1+2** (puis **1.0.2+3** avec la refonte visuelle).
+
+### Refonte visuelle du jeu et vitrine en base (décembre 2026)
+
+- **Cartes au cadre MIXALGO** (`widgets/game/carte_mixalgo.dart`), d'après les maquettes du
+  dossier `cartes/` (non versionné) : cadre orange peint à pans coupés, bandeau du nom, dos de
+  carte `statics/dos_carte.webp`. Même carte en jeu, sur l'accueil et dans la galerie.
+- **Étiquettes de rôle** ÉMETTRICE / CÂBLE / RÉCEPTRICE portées par la PLACE dans le trio.
+- **Le « ? » à sa place** : `GameQuestion.placeMasquee` / `trioOrdonne`. Avant, la carte masquée
+  était toujours rangée en 3ᵉ position : en config B, le câble manquant s'affichait après le
+  « = » sous l'étiquette « Réceptrice ». Verrouillé par `test/plateau_et_cartes_test.dart`.
+- **Grand écran (PC, TV)** : deux compartiments `PanneauJeu` (plateau | main de six cartes), tailles
+  de cartes calculées pour remplir la place sans défilement. La table de jeu est **toujours
+  sombre** (textes blancs en dur, illisibles sur le fond du thème clair).
+- **Logo** : `LogoMixalgo` (`widgets/core/logo_mixalgo.dart`), image `statics/logo_mixalgo.webp`
+  détourée depuis `ok_logo.jpeg` par `outils/generer_visuels.py` (fond retiré, cartes et titre
+  opaques ; le logo de la vitrine, semi-transparent, paraissait délavé). Liseré blanc lumineux en
+  thème sombre. Les mascottes `img1`/`img2` et l'ancien `statics/logo.png` sont supprimés.
+- **Sons** : 23 effets Mixkit embarqués dans `assets/sons/` (liste et licence :
+  `assets/LISEZMOI_sons.md`), quatre lecteurs en rotation pour que les sons se chevauchent.
+- **Accueil** : fusion E + C = R qui se retourne toute seule et ruban de cartes
+  (`widgets/home/home_vitrine_cartes.dart`), avec les cartes du jeu actif.
+- **Vitrine en base** : `vitrine/outils/generer_document_accueil.py` produit, depuis le HTML/JS,
+  le document `site/accueil` identique à la page ; `python -m app.site.amorcer <json> [--forcer]`
+  l'écrit (refuse d'écraser un document existant). `galerie` passe à 40 éléments (backend et
+  studio). Le vhost sert `/assets/` avec `Access-Control-Allow-Origin: https://dashboard.mixalgo.com`
+  (sinon le studio, Flutter web, ne peut pas afficher ces images).
+- `flutter pub get` peut rester bloqué sans réseau : `flutter pub get --offline` puis
+  `flutter build web --no-pub ...`.
 
 ## 8. Points ouverts
 

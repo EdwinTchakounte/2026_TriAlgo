@@ -37,7 +37,7 @@ import 'package:trialgo/presentation/providers/profile_provider.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_game_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 // =============================================================
 // MODELE INTERNE : entree de la serpentine
@@ -511,12 +511,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                 Positioned(
                   top: -4,
                   right: -8,
-                  child: Image.asset(
-                    MockData.mascotDuo,
-                    width: 54,
-                    height: 54,
-                    fit: BoxFit.contain,
-                  ),
+                  child: const LogoMixalgo(width: 64, halo: false),
                 ),
             ],
           ),

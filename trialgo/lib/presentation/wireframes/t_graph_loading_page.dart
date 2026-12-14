@@ -43,8 +43,8 @@ import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_activation_page.dart';
 import 'package:trialgo/presentation/wireframes/t_game_mode_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
 import 'package:trialgo/presentation/wireframes/t_onboarding_page.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 enum _LoadingStatus { loading, ready, error }
@@ -373,10 +373,7 @@ class _TGraphLoadingPageState extends ConsumerState<TGraphLoadingPage>
           ),
           boxShadow: TElevation.glowGold,
         ),
-        child: Image.asset(
-          MockData.logo,
-          fit: BoxFit.contain,
-        ),
+        child: const LogoMixalgo(width: 116),
       ),
     );
   }

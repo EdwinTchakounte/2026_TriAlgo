@@ -64,7 +64,10 @@ const List<ChampTexte> kChampsSection = [
 ];
 
 /// Limites de la galerie, alignees sur le contrat.
-const int kGalerieMax = 24;
+/// 40 et non plus 24 : la grille du deck de la vitrine montre 28
+/// illustrations (12 visibles, les autres derriere « Voir les 28 »).
+/// A 24, le document d'amorcage, qui recopie la page, ne passait pas.
+const int kGalerieMax = 40;
 const int kNomMax = 40;
 const int kCodeMax = 8;
 

@@ -40,7 +40,7 @@ import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_activation_page.dart';
 import 'package:trialgo/presentation/wireframes/t_forgot_password_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 /// Ecran d'authentification refondu (login ou signup via toggle).
 class TAuthPage extends ConsumerStatefulWidget {
@@ -482,7 +482,7 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
         // Logo TRIALGO en hero de l'auth : c'est le premier ecran
         // brande que voit l'utilisateur, le logo est la signature
         // (la mascotte duo viendra en gameplay, pas ici).
-        child: Image.asset(MockData.logo, height: 110, fit: BoxFit.contain),
+        child: const LogoMixalgo(height: 110),
       ),
     );
   }
