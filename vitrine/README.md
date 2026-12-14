@@ -17,7 +17,8 @@ vitrine/
     ├── recuperer_originaux.py  rapatrie les illustrations depuis l'API
     ├── detourer_logo.py        logo transparent + favicon + image de partage
     ├── extraire_cartes.py      les cartes imprimees, depuis le PDF
-    └── generer_qr.py           le QR code de telechargement
+    ├── generer_qr.py           le QR code de telechargement
+    └── generer_document_accueil.py  la page actuelle -> document du studio
 ```
 
 ## L'ordre de la page : l'image d'abord
@@ -33,6 +34,9 @@ MIXALGO est un jeu d'observation ; c'est ce qu'on voit qui doit convaincre.
    dix trios du referentiel entierement illustres par les originaux. Elle ne
    demarre que sur un clic (« Lancer la partie ») : un depart automatique a
    l'apparition du plateau faisait perdre la premiere manche a qui lisait encore.
+   Chaque carte porte son code en surimpression et son nom dessous ; le plateau
+   nomme les roles (Emettrice + Cable = Receptrice), et la reponse reste « ? »
+   (nom compris, et masquee aux lecteurs d'ecran) jusqu'a la revelation.
 4. La regle, le deck (visionneuse plein ecran), les distances, le mode
    collectif, le telechargement : peu de mots.
 5. La FAQ en bas, pour qui la cherche (et pour le referencement).
@@ -75,6 +79,40 @@ Tout est optionnel : un champ vide laisse le contenu du HTML en place, et une
 API injoignable laisse la page intacte. Les textes sont poses par `textContent`
 (jamais interpretes comme du HTML), les images n'acceptent que http(s) - le
 serveur le verifie aussi.
+
+### Amorcer le document a partir de la page
+
+Tant que rien n'est publie, l'ecran du studio est vide alors que le site montre
+son contenu statique. `outils/generer_document_accueil.py` lit `index.html` et
+`vitrine.js` et en tire un document qui reproduit la page (textes, dix trios -
+les trois de la regle d'abord, avec leur phrase -, bandeau, 28 vignettes du deck,
+cartes du collectif), a ecrire en base par `python -m app.site.amorcer` dans le
+conteneur de l'API (refuse d'ecraser un document deja publie sans `--forcer`).
+
+```bash
+python3 vitrine/outils/generer_document_accueil.py --valider -o accueil.json
+```
+
+Ce que `vitrine.js` fait pour que la page reste IDENTIQUE une fois ce document
+publie :
+
+- une URL `https://mixalgo.com/assets/originaux/<CODE>-480|960.webp` redevient
+  un original : srcset 480/960 et `sizes` de l'emplacement, description
+  detaillee de l'alt (lue dans le HTML au demarrage), et une seule identite par
+  carte, quelle que soit la taille publiee (sinon la partie de demonstration
+  pourrait proposer la bonne reponse deux fois) ;
+- un texte publie identique a celui du HTML ne le remplace pas (le HTML garde
+  ses `<strong>`), de meme qu'une phrase de trio identique a une phrase du
+  script ;
+- la grille du deck garde 12 vignettes visibles et le bouton « Voir les N ».
+
+Seules differences assumees : le hero fait defiler les dix trios (avec la
+legende « KEZEU + BABADJI = BEMA » et le bouton pause), et la regle en propose
+dix au lieu de trois.
+
+Le studio (`dashboard.mixalgo.com`) affiche ces images par `Image.network`,
+qui exige CORS : le bloc `/assets/` du vhost `mixalgo.com` envoie
+`Access-Control-Allow-Origin: https://dashboard.mixalgo.com`.
 
 ## Installer sur une television
 

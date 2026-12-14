@@ -38,7 +38,7 @@ import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_game_page.dart';
 import 'package:trialgo/presentation/wireframes/t_home_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Ecran de resultat apres une partie (celebration theatrale).
@@ -224,19 +224,14 @@ class _TGameResultPageState extends State<TGameResultPage>
                     const SizedBox(height: TSpacing.xl),
 
                     // --- Mascot qui surgit ---
-                    // Trio (img1) si succes, duo (img2) si echec.
+                    // Logo MIXALGO, succes comme echec.
                     // Scale bounce avec easeOutBack.
                     Opacity(
                       opacity: mascotIn,
                       child: Transform.scale(
                         scale: _bouncyScale(mascotIn),
-                        child: Image.asset(
-                          widget.passed
-                              ? MockData.mascotMain
-                              : MockData.mascotDuo,
-                          height: 140,
-                          fit: BoxFit.contain,
-                        ),
+                        // Logo MIXALGO (les mascottes TRIALGO sont retirees).
+                        child: const LogoMixalgo(height: 140),
                       ),
                     ),
                     const SizedBox(height: TSpacing.lg),

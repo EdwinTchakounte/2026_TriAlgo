@@ -686,7 +686,7 @@ class _TGameModePageState extends State<TGameModePage>
                     title: 'SOLO',
                     subtitle: 'Mode Individuel',
                     description:
-                        'L\'appli généré des questions à partir de votre deck',
+                        'L\'appli génère des questions à partir de votre deck',
                     icon: Icons.person_rounded,
                     // Icone "personne" pour le mode solo.
                     accentColor: TTheme.orange,
@@ -715,7 +715,7 @@ class _TGameModePageState extends State<TGameModePage>
                     title: 'COOP',
                     subtitle: 'Mode Collectif',
                     description:
-                        'Scannez 3 cartes physiques et verifiez le trio',
+                        'Scannez 3 cartes physiques et vérifiez le trio',
                     icon: Icons.qr_code_scanner_rounded,
                     // Icone "scanner QR" pour le mode cooperatif.
                     accentColor: TTheme.blue,

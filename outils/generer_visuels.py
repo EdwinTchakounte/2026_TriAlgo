@@ -16,10 +16,16 @@
 #      (remplacent les icones Flutter par defaut, le logo bleu de
 #      Flutter dans l'onglet d'un jeu MIXALGO).
 #
-#   2. trialgo/statics/logo.png  le logo affiche DANS l'app (ecran de
-#      connexion, accueil). C'etait encore l'ancien logo « TriAlgo ».
-#      L'icone carree aux coins arrondis : le logo detoure, concu pour
-#      le noir, s'eteindrait sur l'ecran de connexion qui est clair.
+#   2. trialgo/statics/logo_mixalgo.webp  le logo affiche DANS l'app
+#      (connexion, accueil, resultat...), detoure depuis ok_logo.jpeg
+#      (voir detourer_logo). Le logo DETOURE : l'icone
+#      carree qu'on y mettait avant posait un carre noir sur le fond
+#      violet du theme sombre. Le widget LogoMixalgo lui ajoute un
+#      liseré blanc lumineux en sombre, une ombre douce en clair.
+#
+#   2 bis. trialgo/statics/dos_carte.webp  le dos de carte MIXALGO
+#      (cartes/derriere_carte.png recadre, coins transparents), montre
+#      a la place de la carte a trouver dans le jeu.
 #
 #   3. playstore/visuels/      les images exigees par la Play Console
 #      icone-512.png           512 x 512, PNG 32 bits
@@ -37,7 +43,7 @@
 #
 # Usage (depuis la racine du depot) :
 #     python3 outils/generer_visuels.py
-# Dependance : pillow.
+# Dependances : pillow, numpy, opencv-python (detourage du logo).
 # =============================================================
 
 from pathlib import Path
@@ -95,16 +101,69 @@ def icones_web() -> None:
     _ecrire(icone.resize((64, 64), Image.LANCZOS), WEB / "favicon.png")
 
 
+def detourer_logo(source: Path) -> Image.Image:
+    """Logo sans son fond noir, cartes et titre restant OPAQUES.
+
+    Le logo detoure de la vitrine (mixalgo-logo.png) a ete obtenu en
+    transformant la luminosite en transparence : parfait sur fond noir,
+    mais les trois quarts de ses pixels sont semi-transparents, cartes
+    comprises. Pose sur le fond clair de l'app, ou sous un liseré, il
+    paraissait delave.
+
+    Ici, seul le FOND est retire : les grandes plages presque noires
+    (luminosite < 22, plus de 1 500 pixels d'un seul tenant). Les
+    zones sombres du dessin (cheveux, ombres) sont petites ou plus
+    claires, elles restent opaques. Dans le fond retire, les lueurs
+    du circuit gardent une transparence proportionnelle a leur eclat
+    (« dematricage » du noir), d'ou des filaments propres sur tout
+    fond.
+    """
+    import cv2  # opencv-python : etiquetage des zones connexes
+    import numpy as np
+
+    rgb = np.asarray(Image.open(source).convert("RGB")).astype(np.float32)
+    eclat = rgb.max(axis=2)
+    sombre = (eclat < 22).astype(np.uint8)
+    n, etiquettes, stats, _ = cv2.connectedComponentsWithStats(sombre, connectivity=4)
+    grand = np.zeros(n, bool)
+    grand[1:] = stats[1:, cv2.CC_STAT_AREA] > 1500
+    fond = grand[etiquettes]
+    alpha = np.where(fond, np.clip(eclat / 255 * 1.3, 0, 1), 1.0)
+    couleur = np.where(
+        fond[..., None], np.clip(rgb / np.maximum(alpha[..., None], 1e-3), 0, 255), rgb)
+    return Image.fromarray(np.dstack([couleur, alpha * 255]).astype(np.uint8), "RGBA")
+
+
 def logo_app() -> None:
-    print("Logo de l'app (trialgo/statics) :")
-    icone = Image.open(ICONE).convert("RGBA")
-    cote = icone.width
-    # Coins arrondis a 22 % du cote, comme une icone d'application :
-    # hors du masque, transparent, pour se poser sur fond clair ou sombre.
-    masque = Image.new("L", (cote, cote), 0)
-    ImageDraw.Draw(masque).rounded_rectangle((0, 0, cote - 1, cote - 1), radius=round(cote * 0.22), fill=255)
-    icone.putalpha(masque)
-    _ecrire(icone, RACINE / "trialgo" / "statics" / "logo.png")
+    print("Logo et dos de carte de l'app (trialgo/statics) :")
+    logo = detourer_logo(RACINE / "ok_logo.jpeg")
+    largeur = 600
+    logo = logo.resize((largeur, round(largeur * logo.height / logo.width)), Image.LANCZOS)
+    cible = RACINE / "trialgo" / "statics" / "logo_mixalgo.webp"
+    logo.save(cible, "WEBP", quality=88, method=6)
+    print(f"  {cible.relative_to(RACINE)}  {logo.width}x{logo.height}")
+
+    # Dos de carte : la maquette est posee sur un fond gris clair. On
+    # garde la carte seule (cadre mesure sur la maquette 1066 x 1476)
+    # et on rend ses coins arrondis transparents.
+    # La maquette (1,9 Mo) n'est pas versionnee : sans elle, on garde
+    # le dos deja present dans trialgo/statics.
+    maquette = RACINE / "cartes" / "derriere_carte.png"
+    if not maquette.exists():
+        print("  (cartes/derriere_carte.png absent : dos de carte conserve)")
+        return
+    dos = Image.open(maquette).convert("RGB")
+    dos = dos.crop((63, 44, 996, 1349))
+    l, h = dos.size
+    masque = Image.new("L", (l * 4, h * 4), 0)
+    ImageDraw.Draw(masque).rounded_rectangle(
+        (0, 0, l * 4 - 1, h * 4 - 1), radius=round(l * 0.055) * 4, fill=255)
+    dos = dos.convert("RGBA")
+    dos.putalpha(masque.resize((l, h), Image.LANCZOS))
+    dos = dos.resize((480, round(480 * h / l)), Image.LANCZOS)
+    cible = RACINE / "trialgo" / "statics" / "dos_carte.webp"
+    dos.save(cible, "WEBP", quality=82, method=6)
+    print(f"  {cible.relative_to(RACINE)}  {dos.width}x{dos.height}")
 
 
 # -------------------------------------------------------------

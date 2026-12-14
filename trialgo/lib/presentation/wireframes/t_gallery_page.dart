@@ -26,12 +26,12 @@ import 'package:trialgo/core/design_system/tokens/spacing.dart';
 import 'package:trialgo/core/design_system/tokens/typography.dart';
 import 'package:trialgo/presentation/providers/graph_provider.dart';
 import 'package:trialgo/presentation/providers/profile_provider.dart';
-import 'package:trialgo/presentation/widgets/core/app_card.dart';
 import 'package:trialgo/presentation/widgets/core/app_chip.dart';
 import 'package:trialgo/presentation/widgets/core/empty_state.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/widgets/core/section_header.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
+import 'package:trialgo/presentation/wireframes/widgets/game/carte_mixalgo.dart';
 
 
 /// Filtre sur l'etat des cartes.
@@ -293,7 +293,7 @@ class _TGalleryPageState extends ConsumerState<TGalleryPage> {
                   crossAxisCount: 2,
                   mainAxisSpacing: TSpacing.md,
                   crossAxisSpacing: TSpacing.md,
-                  childAspectRatio: 0.78,
+                  childAspectRatio: kRapportCarte,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
@@ -314,94 +314,41 @@ class _TGalleryPageState extends ConsumerState<TGalleryPage> {
   // CARTE TILE
   // =============================================================
 
+  // Meme carte qu'en jeu (cadre MIXALGO, voir carte_mixalgo.dart) :
+  // le deck du joueur ressemble a ce qu'il a gagne en partie. Une
+  // carte encore verrouillee se montre de dos, avec un cadenas.
   Widget _buildCardTile(_GalleryCard card) {
-    return AppCard.glass(
-      padding: EdgeInsets.zero,
-      onTap: card.unlocked ? () => _revealFullscreen(card) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return LayoutBuilder(builder: (context, c) {
+      final largeur = c.maxWidth;
+      return Stack(
+        clipBehavior: Clip.none,
         children: [
-          // --- Image ---
-          Expanded(
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(TRadius.lg),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Image ou silhouette selon l'etat.
-                  card.unlocked
-                      ? CachedNetworkImage(
-                          imageUrl: card.imageUrl,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) =>
-                              _buildImageFallback(),
-                          placeholder: (_, _) => _buildImageFallback(),
-                        )
-                      : _buildLockedSilhouette(),
-
-                  // Cadenas superpose si locked.
-                  if (!card.unlocked)
-                    const Center(
-                      child: Icon(
-                        Icons.lock_rounded,
-                        color: Colors.white70,
-                        size: 32,
-                      ),
-                    ),
-
-                  // Badge de role en haut a gauche.
-                  Positioned(
-                    top: TSpacing.xs,
-                    left: TSpacing.xs,
-                    child: _buildRoleBadge(card.role),
-                  ),
-                ],
-              ),
-            ),
+          CarteMixalgo(
+            largeur: largeur,
+            nom: card.unlocked ? card.label : '???',
+            imageUrl: card.unlocked ? card.imageUrl : null,
+            deDos: !card.unlocked,
+            onVoir: card.unlocked ? () => _revealFullscreen(card) : null,
           ),
-
-          // --- Nom de carte ---
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TSpacing.sm,
-              vertical: TSpacing.sm,
-            ),
-            child: Text(
-              card.unlocked ? card.label : '???',
-              style: TTypography.labelLg(
-                color: card.unlocked
-                    ? TColors.of(context).textPrimary
-                    : TColors.of(context).textTertiary,
+          if (!card.unlocked)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: Align(
+                  alignment: Alignment(0, 0.55),
+                  child: Icon(Icons.lock_rounded,
+                      color: Colors.white70, size: 26),
+                ),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
+          // Badge de role en haut a gauche.
+          Positioned(
+            top: largeur * 0.06,
+            left: largeur * 0.06,
+            child: IgnorePointer(child: _buildRoleBadge(card.role)),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildImageFallback() {
-    return Container(
-      color: TColors.of(context).surface,
-      alignment: Alignment.center,
-      child: const Icon(Icons.image_outlined, color: Colors.white38),
-    );
-  }
-
-  Widget _buildLockedSilhouette() {
-    return Container(
-      color: Color.fromARGB(
-        0x40,
-        TColors.of(context).borderDefault.r.round(),
-        TColors.of(context).borderDefault.g.round(),
-        TColors.of(context).borderDefault.b.round(),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildRoleBadge(_CardsRole role) {

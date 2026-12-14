@@ -129,7 +129,11 @@ class AccueilContent(_Strict):
     # Historique : avant les trios, les trois premieres images de la
     # galerie formaient l'eventail. Ce repli est conserve pour qu'un
     # document publie avant cette version garde le meme rendu.
-    galerie: list[GalleryItem] | None = Field(default=None, max_length=24)
+    # 40 : la grille du deck en montre 28 aujourd'hui (12 visibles,
+    # le reste replie). L'ancienne limite de 24 empechait de publier
+    # la page telle qu'elle est (voir app/site/amorcer.py). Meme
+    # valeur que kGalerieMax cote studio.
+    galerie: list[GalleryItem] | None = Field(default=None, max_length=40)
     trios: list[TrioVitrine] | None = Field(default=None, max_length=30)
     # Duree d'affichage de chaque trio dans le hero, en millisecondes.
     # Bornee : en dessous d'une demi-seconde les images n'ont pas le

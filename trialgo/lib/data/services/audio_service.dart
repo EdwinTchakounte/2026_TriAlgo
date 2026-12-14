@@ -28,6 +28,11 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Types d'effets sonores.
+///
+/// Chaque valeur correspond a un fichier de assets/sons/ (voir
+/// _sfxFichiers). Les sept premieres existaient deja ; les autres
+/// donnent un son propre a chaque geste du jeu (carte retournee,
+/// distribution, serie, vie perdue...).
 enum SoundEffect {
   correct,
   wrong,
@@ -36,10 +41,24 @@ enum SoundEffect {
   victory,
   defeat,
   tick,
+  select,
+  back,
+  cardFlip,
+  cardPlace,
+  shuffle,
+  deal,
+  reveal,
+  streak,
+  bonus,
+  coin,
+  star,
+  unlock,
+  lifeLost,
+  start,
+  timeout,
+  notification,
 }
 
-/// Pistes musicales de fond disponibles.
-/// L'utilisateur peut choisir entre ces 4 pistes dans les settings.
 enum MusicTrack {
   /// Ambient cinematic (piste par defaut).
   ambient,
@@ -137,30 +156,76 @@ class AudioService {
   /// Retourne le label lisible d'une piste.
   static String labelFor(MusicTrack track) => _musicLabels[track] ?? 'Music';
 
-  static const Map<SoundEffect, String> _sfxUrls = {
-    // URLs depuis mixkit.co (CDN stable, sons libres et testes).
-    // Ces URLs ne necessitent pas d'auth et sont accessibles depuis
-    // les apps mobiles sans probleme CORS/redirect.
-    SoundEffect.correct:
-        'https://assets.mixkit.co/active_storage/sfx/270/270-preview.mp3',
-    SoundEffect.wrong:
-        'https://assets.mixkit.co/active_storage/sfx/2691/2691-preview.mp3',
-    SoundEffect.click:
-        'https://assets.mixkit.co/active_storage/sfx/1114/1114-preview.mp3',
-    SoundEffect.swoosh:
-        'https://assets.mixkit.co/active_storage/sfx/1123/1123-preview.mp3',
-    SoundEffect.victory:
-        'https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3',
-    SoundEffect.defeat:
-        'https://assets.mixkit.co/active_storage/sfx/2041/2041-preview.mp3',
-    SoundEffect.tick:
-        'https://assets.mixkit.co/active_storage/sfx/1109/1109-preview.mp3',
+  // =============================================================
+  // EFFETS SONORES : EMBARQUES DANS L'APPLICATION
+  // =============================================================
+  // Avant, chaque effet etait lu depuis le CDN mixkit au moment du
+  // geste : premier son en retard (telechargement), aucun son hors
+  // ligne, et une requete reseau par clic. Ils sont maintenant dans
+  // assets/sons/ (1,3 Mo pour 23 effets), lus instantanement, y
+  // compris sur la version web et la TV.
+  //
+  // Provenance : Mixkit (licence « Mixkit Sound Effects Free
+  // License » : usage libre dans une application, commerciale
+  // comprise ; interdit seulement de les redistribuer seuls). La
+  // correspondance fichier -> identifiant Mixkit est dans
+  // assets/LISEZMOI_sons.md.
+  // =============================================================
+  static const Map<SoundEffect, String> _sfxFichiers = {
+    SoundEffect.correct: 'sons/bonne_reponse.mp3',
+    SoundEffect.wrong: 'sons/mauvaise_reponse.mp3',
+    SoundEffect.click: 'sons/clic.mp3',
+    SoundEffect.swoosh: 'sons/glissement.mp3',
+    SoundEffect.victory: 'sons/victoire.mp3',
+    SoundEffect.defeat: 'sons/defaite.mp3',
+    SoundEffect.tick: 'sons/tic.mp3',
+    SoundEffect.select: 'sons/selection.mp3',
+    SoundEffect.back: 'sons/retour.mp3',
+    SoundEffect.cardFlip: 'sons/carte_retournee.mp3',
+    SoundEffect.cardPlace: 'sons/carte_posee.mp3',
+    SoundEffect.shuffle: 'sons/battage.mp3',
+    SoundEffect.deal: 'sons/distribution.mp3',
+    SoundEffect.reveal: 'sons/revelation.mp3',
+    SoundEffect.streak: 'sons/serie.mp3',
+    SoundEffect.bonus: 'sons/bonus.mp3',
+    SoundEffect.coin: 'sons/piece.mp3',
+    SoundEffect.star: 'sons/etoile.mp3',
+    SoundEffect.unlock: 'sons/deverrouillage.mp3',
+    SoundEffect.lifeLost: 'sons/vie_perdue.mp3',
+    SoundEffect.start: 'sons/demarrage.mp3',
+    SoundEffect.timeout: 'sons/temps_ecoule.mp3',
+    SoundEffect.notification: 'sons/notification.mp3',
   };
 
-  /// Ensemble des URLs qui ont echoue au dernier chargement.
-  /// Permet d'eviter de re-tenter une URL cassee en boucle et
-  /// de spammer la console avec des erreurs.
-  final Set<SoundEffect> _failedSfx = {};
+  /// Chemin de l'asset d'un effet (expose pour les tests : chaque
+  /// valeur de l'enum doit avoir son fichier).
+  static String? fichierDe(SoundEffect effet) => _sfxFichiers[effet];
+
+  // =============================================================
+  // PLUSIEURS LECTEURS POUR LES EFFETS
+  // =============================================================
+  // Un seul lecteur coupait le son precedent : « carte retournee »
+  // puis « bonne reponse » 100 ms plus tard, et le premier
+  // disparaissait. Quatre lecteurs utilises a tour de role laissent
+  // les sons se chevaucher, comme a une vraie table de jeu.
+  // =============================================================
+  static const int _tailleReserve = 4;
+  final List<AudioPlayer> _sfxReserve = [];
+  int _prochainLecteur = 0;
+
+  AudioPlayer _lecteurSuivant() {
+    if (_sfxReserve.isEmpty) {
+      _sfxReserve.add(_sfxPlayer);
+      for (var i = 1; i < _tailleReserve; i++) {
+        final lecteur = AudioPlayer();
+        lecteur.setVolume(_sfxVolume);
+        _sfxReserve.add(lecteur);
+      }
+    }
+    final lecteur = _sfxReserve[_prochainLecteur];
+    _prochainLecteur = (_prochainLecteur + 1) % _sfxReserve.length;
+    return lecteur;
+  }
 
   // =============================================================
   // INITIALISATION
@@ -314,18 +379,19 @@ class AudioService {
     await init();
     if (!_sfxEnabled) return;
 
-    // Skip les sons dont l'URL a deja echoue (evite le spam console).
-    if (_failedSfx.contains(effect)) return;
-
-    final url = _sfxUrls[effect];
-    if (url == null) return;
+    final fichier = _sfxFichiers[effect];
+    if (fichier == null) return;
 
     try {
-      await _sfxPlayer.stop();
-      await _sfxPlayer.play(UrlSource(url));
+      final lecteur = _lecteurSuivant();
+      await lecteur.stop();
+      await lecteur.play(AssetSource(fichier), volume: _sfxVolume);
     } catch (_) {
-      // Marquer le son comme echoue pour ne plus le retenter.
-      _failedSfx.add(effect);
+      // On ne met PLUS l'effet en liste noire : sur le web, le
+      // navigateur refuse tout son joue avant le premier geste de
+      // l'utilisateur (politique d'autoplay). Bannir l'effet a ce
+      // moment-la le rendait muet pour toute la session. Un echec
+      // est donc simplement ignore ; le prochain essai peut reussir.
     }
   }
 
@@ -372,7 +438,9 @@ class AudioService {
     _sfxVolume = volume.clamp(0.0, 1.0);
     _sfxVolumeController.add(_sfxVolume);
 
-    await _sfxPlayer.setVolume(_sfxVolume);
+    for (final lecteur in _sfxReserve.isEmpty ? [_sfxPlayer] : _sfxReserve) {
+      await lecteur.setVolume(_sfxVolume);
+    }
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('audio_sfx_volume', _sfxVolume);
@@ -384,7 +452,9 @@ class AudioService {
 
   Future<void> dispose() async {
     await _musicPlayer.dispose();
-    await _sfxPlayer.dispose();
+    for (final lecteur in _sfxReserve.isEmpty ? [_sfxPlayer] : _sfxReserve) {
+      await lecteur.dispose();
+    }
     await _musicEnabledController.close();
     await _sfxEnabledController.close();
     await _musicVolumeController.close();

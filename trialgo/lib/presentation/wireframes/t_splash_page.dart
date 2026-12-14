@@ -14,7 +14,7 @@
 //
 // SEQUENCE :
 //   0ms      : fond sombre + particules dorees spawn
-//   200ms    : assembly letter-by-letter "TRIALGO" (stagger 80ms)
+//   200ms    : assembly letter-by-letter "MIXALGO" (stagger 80ms)
 //   700ms    : tagline mot par mot "Observe. Deduis. Gagne."
 //   2200ms   : fade vers AuthGate (ou 1200ms pour user connecte)
 //
@@ -39,7 +39,7 @@ import 'package:trialgo/core/design_system/tokens/spacing.dart';
 import 'package:trialgo/core/design_system/tokens/typography.dart';
 import 'package:trialgo/core/network/supabase_client.dart';
 import 'package:trialgo/presentation/wireframes/t_auth_gate.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Splash page (2.2s de mise en scene brand).
@@ -273,11 +273,7 @@ class _TSplashPageState extends State<TSplashPage>
       },
       // child est construit UNE fois (l'image est lourde), seul le
       // Transform est recalcule a chaque frame.
-      child: Image.asset(
-        MockData.mascotMain,
-        width: 160,
-        fit: BoxFit.contain,
-      ),
+      child: const LogoMixalgo(width: 240),
     );
   }
 
@@ -288,7 +284,7 @@ class _TSplashPageState extends State<TSplashPage>
   /// Rend les 7 lettres TRIALGO qui arrivent l'une apres l'autre
   /// avec un leger overshoot (style Pokemon Go / Duolingo).
   Widget _buildLogoLetters() {
-    const letters = ['T', 'R', 'I', 'A', 'L', 'G', 'O'];
+    const letters = ['M', 'I', 'X', 'A', 'L', 'G', 'O'];
 
     return AnimatedBuilder(
       animation: _logoController,

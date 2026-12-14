@@ -163,11 +163,11 @@ class TLocale extends InheritedWidget {
     'onb.1_title': 'Bienvenue sur MIXALGO',
     'onb.1_body': 'Le jeu d\'observation ou chaque carte compte. Prouve ta logique.',
     'onb.2_title': 'Le trio magique',
-    'onb.2_body': 'Émettrice + Cable = Réceptrice. Trouve la carte manquante pour gagner.',
-    'onb.3_title': 'Observe et deduis',
+    'onb.2_body': 'Émettrice + Câble = Réceptrice. Trouve la carte manquante pour gagner.',
+    'onb.3_title': 'Observe et déduis',
     'onb.3_body': 'Tap une carte pour répondre. Double-tap pour la voir en grand.',
     'onb.4_title': 'Prêt à jouer ?',
-    'onb.4_body': 'Gagne des points, debloque de nouveaux niveaux. L\'aventure commence.',
+    'onb.4_body': 'Gagne des points, débloque de nouveaux niveaux. L\'aventure commence.',
 
     // --- Game ---
     'game.question': 'Quelle image complète ce trio ?',
@@ -183,9 +183,15 @@ class TLocale extends InheritedWidget {
     'game.continue': 'Continuer',
     'game.quit': 'Quitter',
     'game.trio': 'TRIO',
-    'game.emettrice': 'Emettrice',
-    'game.cable': 'Cable',
-    'game.receptrice': 'Receptrice',
+    'game.emettrice': 'Émettrice',
+    'game.cable': 'Câble',
+    'game.receptrice': 'Réceptrice',
+    'game.find_0': 'Trouvez l\'émettrice',
+    'game.find_1': 'Trouvez le câble',
+    'game.find_2': 'Trouvez la réceptrice',
+    'game.board': 'PLATEAU',
+    'home.fusions': 'Les fusions du jeu',
+    'game.equation_hint': 'Émettrice + Câble = Réceptrice',
     'game.no_lives_snack': 'Plus de vies ! Attends ou échange des étoiles.',
 
     // --- Results ---
@@ -273,8 +279,8 @@ class TLocale extends InheritedWidget {
     'help.a1': 'MIXALGO est un jeu de cartes base sur les transformations visuelles. Vous devez trouver l\'image manquante dans un trio E + C = R.',
     'help.q2': 'Qu\'est-ce qu\'une Émettrice ?',
     'help.a2': 'L\'Émettrice (E) est l\'image de base, le point de depart d\'un trio. Exemple : un dessin de lion.',
-    'help.q3': 'Qu\'est-ce qu\'un Cable ?',
-    'help.a3': 'Le Cable (C) est une IMAGE-ALGORITHME. Le dessin lui-même represente la transformation à appliquer (miroir, rotation, couleur...).',
+    'help.q3': 'Qu\'est-ce qu\'un Câble ?',
+    'help.a3': 'Le Câble (C) est une IMAGE-ALGORITHME. Le dessin lui-même représente la transformation à appliquer (miroir, rotation, couleur...).',
     'help.q4': 'Comment fonctionnent les vies ?',
     'help.a4': 'Vous avez 5 vies maximum. Chaque mauvaise réponse peut en couter une. Les vies se rechargent automatiquement toutes les 30 minutes.',
     'help.q5': 'Comment gagner des points ?',
@@ -329,7 +335,7 @@ class TLocale extends InheritedWidget {
 
     // --- Home (refonte) ---
     'home.play_button': 'JOUER',
-    'home.discover': 'DECOUVRE',
+    'home.discover': 'DÉCOUVRE',
     'home.last_game_section': 'DERNIÈRE PARTIE',
     'home.stat_level': 'Niveau',
     'home.stat_points': 'Points',
@@ -355,7 +361,7 @@ class TLocale extends InheritedWidget {
     'home.card_ranking_value': 'Top 10',
     'home.card_collective': 'Collectif',
     'home.card_collective_sub': 'Vérifier trio',
-    'home.collective_coming': 'Mode collectif bientot disponible',
+    'home.collective_coming': 'Mode collectif bientôt disponible',
     'home.questions': 'questions',
     'home.turn_seconds': 's/tour',
     'home.threshold': 'seuil',
@@ -391,11 +397,11 @@ class TLocale extends InheritedWidget {
 
     // --- Onboarding (refonte) ---
     'onb.slide1_title': 'Bienvenue dans MIXALGO',
-    'onb.slide1_body': "L'aventure des trios visuels commence ici.\nPrepare-toi a observer, deduire et gagner.",
+    'onb.slide1_body': "L'aventure des trios visuels commence ici.\nPrépare-toi à observer, déduire et gagner.",
     'onb.slide2_title': 'Le trio magique',
-    'onb.slide2_body': 'Chaque partie, tu dois trouver la carte qui\ncomplete un trio : Émettrice + Cable = Réceptrice.',
+    'onb.slide2_body': 'Chaque partie, tu dois trouver la carte qui\ncomplète un trio : Émettrice + Câble = Réceptrice.',
     'onb.slide3_title': 'Observe et touche',
-    'onb.slide3_body': 'Choisis la bonne image parmi celles proposees.\nPlus tu es rapide, plus tu gagnes de points.',
+    'onb.slide3_body': 'Choisis la bonne image parmi celles proposées.\nPlus tu es rapide, plus tu gagnes de points.',
     'onb.slide4_title': 'Prêt à jouer ?',
     'onb.slide4_body': "Des centaines de cartes et de trios t'attendent.\nLet's go !",
     'onb.skip_btn': 'Passer',
@@ -410,7 +416,7 @@ class TLocale extends InheritedWidget {
     'common.back': 'Retour',
 
     // --- Activation (refonte unboxing, activation.title existe deja) ---
-    'activation.locked_title': 'Ta boîte est verrouillee',
+    'activation.locked_title': 'Ta boîte est verrouillée',
     'activation.locked_body': "Entre le code magique qui se trouve\ndans ta boîte MIXALGO pour l'ouvrir.",
     'activation.code_empty': 'Entre ton code pour ouvrir la boîte',
     'activation.cta_open': 'OUVRIR LA BOÎTE',
@@ -423,9 +429,9 @@ class TLocale extends InheritedWidget {
     'activation.cta_start': "COMMENCER L'AVENTURE",
 
     // --- Level Map (refonte) ---
-    'levelmap.title': 'Ta carte de quete',
+    'levelmap.title': 'Ta carte de quête',
     'levelmap.zone_d1': 'ZONE D1 · DÉCOUVERTE',
-    'levelmap.zone_d2': 'ZONE D2 · CHAINES',
+    'levelmap.zone_d2': 'ZONE D2 · CHAÎNES',
     'levelmap.zone_d3': 'ZONE D3 · MAITRISE',
     'levelmap.zone_d4': 'ZONE D4 · EXPERT',
     'levelmap.zone_d5': 'ZONE D5 · LEGENDE',
@@ -506,7 +512,7 @@ class TLocale extends InheritedWidget {
     'lb.no_game_selected': 'Aucun jeu sélectionné',
     'lb.loading': 'Chargement du classement...',
     'lb.error_title': 'Chargement impossible',
-    'lb.error_body': 'Vérifié ta connexion et reessaie.',
+    'lb.error_body': 'Vérifie ta connexion et réessaie.',
     'lb.empty_title': 'Aucun joueur',
     'lb.empty_body': 'Sois le premier à apparaître dans le classement !',
     'lb.cta_retry': 'RÉESSAYER',
@@ -524,12 +530,12 @@ class TLocale extends InheritedWidget {
     // --- Tutorial (refonte, tuto.title existe deja) ---
     'tuto.hero_title': 'Le trio magique',
     'tuto.hero_body': 'Chaque trio à 3 cartes qui vont ensemble.',
-    'tuto.step1_title': 'Emettrice',
+    'tuto.step1_title': 'Émettrice',
     'tuto.step1_body': "L'image de depart (un animal, un objet...).",
-    'tuto.step2_title': 'Cable',
+    'tuto.step2_title': 'Câble',
     'tuto.step2_body': "La transformation qui change l'Émettrice.",
-    'tuto.step3_title': 'Receptrice',
-    'tuto.step3_body': 'Le résultat final : Émettrice + Cable = Réceptrice.',
+    'tuto.step3_title': 'Réceptrice',
+    'tuto.step3_body': 'Le résultat final : Émettrice + Câble = Réceptrice.',
     'tuto.cta_ok': "J'AI COMPRIS !",
 
     // --- Avatar / Edit username (refonte) ---
@@ -552,7 +558,7 @@ class TLocale extends InheritedWidget {
     // --- Help (refonte) ---
     'help.title_refonte': 'Aide',
     'help.hero_title': "Besoin d'aidé ?",
-    'help.hero_body': "Trouve les réponses a tes questions\nou relis le tutoriel.",
+    'help.hero_body': "Trouve les réponses à tes questions\nou relis le tutoriel.",
     'help.section_gameplay': 'LE JEU',
     'help.section_account': 'MON COMPTE',
     'help.section_physical': 'LA BOÎTE MIXALGO',
@@ -570,7 +576,7 @@ class TLocale extends InheritedWidget {
     'loading.phase3': 'Tissage des trios...',
     'loading.ready': 'Prêt !',
     'loading.error_title': 'Chargement impossible',
-    'loading.error_body': 'Vérifié ta connexion et reessaie.',
+    'loading.error_body': 'Vérifie ta connexion et réessaie.',
     'loading.cta_retry': 'RÉESSAYER',
     'loading.oops': 'Oups',
 
@@ -579,7 +585,7 @@ class TLocale extends InheritedWidget {
     'tour.step1_body': "Le bouton JOUER au milieu te fait démarrer la partie\nde ton niveau actuel.",
     'tour.step2_title': 'Tes stats',
     'tour.step2_body': "En haut, retrouve ton niveau, tes points,\ntes vies et ta série de jours.",
-    'tour.step3_title': 'Decouvre',
+    'tour.step3_title': 'Découvre',
     'tour.step3_body': 'Consulte ta collection de cartes,\nle classement et les défis à venir.',
     'tour.prev': 'Précédent',
     'tour.next': 'SUIVANT',
@@ -689,6 +695,12 @@ class TLocale extends InheritedWidget {
     'game.emettrice': 'Emitter',
     'game.cable': 'Cable',
     'game.receptrice': 'Receiver',
+    'game.find_0': 'Find the emitter',
+    'game.find_1': 'Find the cable',
+    'game.find_2': 'Find the receiver',
+    'game.board': 'BOARD',
+    'home.fusions': 'Game fusions',
+    'game.equation_hint': 'Emitter + Cable = Receiver',
     'game.no_lives_snack': 'No lives left! Wait or exchange stars.',
 
     // --- Results ---

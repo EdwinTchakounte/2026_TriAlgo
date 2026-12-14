@@ -36,7 +36,7 @@ import 'package:trialgo/core/preferences/onboarding_prefs.dart';
 import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Slide definition.
@@ -226,11 +226,7 @@ class _TOnboardingPageState extends ConsumerState<TOnboardingPage>
               child: Opacity(opacity: 0.05, child: child),
             );
           },
-          child: Image.asset(
-            MockData.mascotMain,
-            height: 220,
-            fit: BoxFit.contain,
-          ),
+          child: const LogoMixalgo(height: 220, halo: false),
         ),
       ),
     );
@@ -247,11 +243,7 @@ class _TOnboardingPageState extends ConsumerState<TOnboardingPage>
           // Le logo est la signature visuelle forte de l'onboarding.
           // Il reste le meme sur les 4 slides pour ancrer l'identite
           // (les icones de contexte viendront en dessous).
-          Image.asset(
-            MockData.logo,
-            height: 140,
-            fit: BoxFit.contain,
-          ),
+          const LogoMixalgo(height: 140),
           const SizedBox(height: TSpacing.xl),
 
           // --- Badge icone contextuelle de la slide ---

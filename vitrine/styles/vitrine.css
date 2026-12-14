@@ -634,6 +634,34 @@ html.curseur-actif label{ cursor:none; }
 }
 .jeu__op--egal{ color:var(--ambre-clair); text-shadow:0 0 18px var(--ambre); }
 
+/* Les legendes du plateau : une DEUXIEME rangee de la grille, placee
+   colonne par colonne sous la carte qu'elle decrit (1, 3, 5 ; les
+   colonnes 2 et 4 sont celles des signes + et =). Hors de la case
+   mystere, qui se retourne en 3D : une legende a l'interieur
+   tournerait avec elle. Et sur une rangee a part, les signes restent
+   centres sur les CARTES, pas sur carte + legende.
+   L'ordre E + C = ? est donc fixe par la grille elle-meme, a toutes
+   les largeurs : elle a toujours cinq colonnes, rien ne passe a la
+   ligne. */
+.jeu__legende{
+  grid-row:2; margin:.15rem 0 0; min-width:0; text-align:center;
+}
+.jeu__legende--e{ grid-column:1; }
+.jeu__legende--c{ grid-column:3; }
+.jeu__legende--r{ grid-column:5; }
+.jeu__role{
+  display:block; font-family:var(--mono); font-size:clamp(.56rem, 1.9vw, .68rem);
+  letter-spacing:.12em; text-transform:uppercase; color:var(--cyan);
+}
+.jeu__legende--r .jeu__role{ color:var(--ambre-clair); }
+/* Un nom long ne doit jamais elargir sa colonne : sur un telephone
+   de 320 points, chaque carte n'a qu'une centaine de pixels. */
+.jeu__nom, .choix__nom{
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-family:var(--titre); font-weight:700; letter-spacing:.06em;
+}
+.jeu__nom{ margin-top:.1rem; font-size:clamp(.74rem, 2.6vw, .95rem); }
+
 /* La case mystere : une carte retournee, son dos frappe du losange. */
 .jeu__mystere{
   position:relative; aspect-ratio:4 / 5; border-radius:var(--rayon);
@@ -696,6 +724,8 @@ html.curseur-actif label{ cursor:none; }
   font-family:var(--mono); font-size:.72rem; color:var(--cyan-doux);
 }
 @media (pointer: coarse){ .choix__touche{ display:none; } }
+/* Le nom sous chaque choix (le code est deja en surimpression). */
+.choix__nom{ margin-top:.5rem; font-size:.8rem; color:var(--craie); text-align:center; }
 .choix[disabled]{ cursor:default; }
 .jeu.est-repondu .choix:not(.est-juste):not(.est-faux){ opacity:.35; filter:saturate(.3); }
 .choix.est-juste .illu{ box-shadow:0 0 0 2px var(--vert), 0 0 50px rgba(59,227,139,.6); transform:translateY(-6px) scale(1.03); }

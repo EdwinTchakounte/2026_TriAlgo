@@ -50,7 +50,7 @@ import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_graph_loading_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/wireframes/t_mock_data.dart';
+import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Ecran d'activation du jeu via un code unique (experience unboxing).
@@ -494,11 +494,7 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
                         // c'est le moment brand de l'activation, pas
                         // un moment narratif (la mascotte viendra en
                         // gameplay).
-                        child: Image.asset(
-                          MockData.logo,
-                          height: 160,
-                          fit: BoxFit.contain,
-                        ),
+                        child: const LogoMixalgo(height: 160),
                       ),
                     ),
                     Transform.translate(
@@ -796,11 +792,7 @@ class _OpenBox extends StatelessWidget {
           Positioned(
             top: 30,
             // Logo TRIALGO dans la boite deja ouverte (etat "deja active").
-            child: Image.asset(
-              MockData.logo,
-              height: 100,
-              fit: BoxFit.contain,
-            ),
+            child: const LogoMixalgo(height: 100),
           ),
         ],
       ),

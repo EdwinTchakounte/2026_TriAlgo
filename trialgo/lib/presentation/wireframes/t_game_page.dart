@@ -26,6 +26,7 @@
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,8 +41,10 @@ import 'package:trialgo/presentation/providers/profile_provider.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/wireframes/t_theme.dart';
 import 'package:trialgo/presentation/wireframes/t_game_result_page.dart';
+import 'package:trialgo/presentation/wireframes/widgets/game/carte_mixalgo.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_card_widgets.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_painters.dart';
+import 'package:trialgo/presentation/wireframes/widgets/game/panneau_jeu.dart';
 import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 
 // =============================================================
@@ -125,9 +128,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
   /// Etat de pause : true si la partie est mise en pause.
   bool _isPaused = false;
 
-  /// Hauteur d'une carte de choix, fixee a chaque construction selon
-  /// la mise en page (120 en portrait, davantage en paysage / TV).
-  double _hauteurCarteChoix = 120;
+  /// Place de la carte a trouver dans E + C = R (0, 1 ou 2). Voir
+  /// GameQuestion.placeMasquee.
+  int _placeMasquee = 2;
 
   // =============================================================
   // DONNEES DE LA QUESTION COURANTE
@@ -294,9 +297,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
     // La musique de fond est deja lancee par TAuthGate au demarrage.
     // Elle continue pendant le jeu sans interruption.
 
-    // Son de debut de partie (swoosh d'entree).
+    // Son de debut de partie : le paquet est battu.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(audioServiceProvider).playSfx(SoundEffect.swoosh);
+      ref.read(audioServiceProvider).playSfx(SoundEffect.shuffle);
     });
 
     // Demarrer le chronometre cumulatif (temps total de jeu).
@@ -598,16 +601,17 @@ class _TGamePageState extends ConsumerState<TGamePage>
       return;
     }
 
-    // --- Convertir en Maps pour l'UI existante ---
-    // visibleCards[0] -> slot E (premier emplacement du trio)
-    // visibleCards[1] -> slot C (deuxieme emplacement)
-    // maskedCard      -> slot R (troisieme, affichee comme "?")
-    //
-    // Note : peu importe la config utilisee, on remplit toujours
-    // les 3 slots dans cet ordre. La carte masquee est dans le 3eme.
-    _currentEmettrice = _cardToMap(question.visibleCards[0]);
-    _currentCable = _cardToMap(question.visibleCards[1]);
-    _currentReceptrice = _cardToMap(question.maskedCard);
+    // --- Les trois places de l'equation E + C = R ---
+    // Chaque carte va a SA place, et le « ? » prend celle de la carte
+    // masquee (emettrice, cable ou receptrice selon la config).
+    // Auparavant le « ? » etait toujours range en troisieme : un cable
+    // manquant s'affichait apres le « = », sous l'etiquette
+    // « Receptrice ».
+    final trio = question.trioOrdonne;
+    _currentEmettrice = _cardToMap(trio[0]);
+    _currentCable = _cardToMap(trio[1]);
+    _currentReceptrice = _cardToMap(trio[2]);
+    _placeMasquee = question.placeMasquee;
     _correctCardId = question.correctCardId;
     _validAnswerIds = question.validAnswerIds;
 
@@ -627,6 +631,11 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
     _particleTargetColor = const Color(0xFFF7C948);
     _feedbackController.reset();
+    // Les cartes se distribuent : bruit de cartes posees sur la table
+    // (la premiere question a deja le bruit du battage).
+    if (_questionNumber > 1) {
+      ref.read(audioServiceProvider).playSfx(SoundEffect.deal);
+    }
     _startTimer();
   }
 
@@ -664,6 +673,10 @@ class _TGamePageState extends ConsumerState<TGamePage>
       setState(() {
         if (_remainingSeconds > 0) {
           _remainingSeconds--;
+          // Les cinq dernieres secondes s'entendent.
+          if (_remainingSeconds > 0 && _remainingSeconds <= 5) {
+            ref.read(audioServiceProvider).playSfx(SoundEffect.tick);
+          }
         } else {
           timer.cancel();
           if (!_isAnswered) _handleAnswer(null);
@@ -722,11 +735,19 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
     // Jouer le son de feedback approprie.
     final audio = ref.read(audioServiceProvider);
+    // La carte a trouver se retourne sur le plateau.
+    audio.playSfx(SoundEffect.cardFlip);
     if (cardId == null) {
-      // Timeout : son d'erreur
-      audio.playSfx(SoundEffect.wrong);
+      // Temps ecoule : son propre, distinct d'une erreur.
+      audio.playSfx(SoundEffect.timeout);
     } else if (isCorrect) {
       audio.playSfx(SoundEffect.correct);
+      // Serie de 3 et plus : petite fanfare en plus.
+      if (_streak + 1 >= 3) {
+        Future.delayed(const Duration(milliseconds: 350), () {
+          if (mounted) audio.playSfx(SoundEffect.streak);
+        });
+      }
       // Sauvegarder la carte gagnee dans le deck du joueur (BDD).
       // Fire-and-forget : on n'attend pas pour ne pas bloquer l'UI.
       ref.read(profileProvider.notifier).unlockCard(_correctCardId);
@@ -771,6 +792,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
         // les niveaux profonds aussi indulgents que les premiers.
         if (_wrongAnswers % _levelConfig.livesPerWrong == 0 && _lives > 0) {
           _lives--;
+          audio.playSfx(SoundEffect.lifeLost);
           // Fire-and-forget : la persistance n'est pas critique au
           // rythme de l'UI (si le reseau est lent, _lives local est
           // deja decremente). En cas d'echec reseau, la prochaine
@@ -867,8 +889,13 @@ class _TGamePageState extends ConsumerState<TGamePage>
     // Gradient de fond theme-aware : dark (immersif, defaut) ou
     // light (pastel doux). Le reste du design du gameplay est
     // inchange (particules, cartes, etc.).
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgGradient = isDark ? TBrand.bgDark : TBrand.bgLight;
+    //
+    // Decembre 2026 : la table de jeu est TOUJOURS sombre. Tous les
+    // textes, panneaux et cadres de cette page sont dessines pour un
+    // fond nuit (blanc translucide, neon) ; sur le fond pastel du
+    // theme clair, l'en-tete et les libelles devenaient invisibles.
+    // Le theme clair reste celui des autres ecrans.
+    const bgGradient = TBrand.bgDark;
 
     // PopScope : le bouton Retour (geste Android, telecommande TV)
     // quittait la partie EN PLEINE QUESTION, sans confirmation, et
@@ -891,7 +918,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
           // sensation "table de jeu".
           // =======================================================
           Container(
-            decoration: BoxDecoration(gradient: bgGradient),
+            decoration: const BoxDecoration(gradient: bgGradient),
           ),
 
           // =======================================================
@@ -1235,485 +1262,23 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
                 // --- BODY ---
                 // DEUX MISES EN PAGE, choisies selon la place :
-                //   - portrait (telephone) : tout en colonne, defilable,
-                //     comme avant ;
-                //   - paysage large (TV, tablette couchee) : le trio a
-                //     gauche, la grille de choix a droite. Sur une TV
-                //     1080p (environ 960 x 540 points logiques), la
-                //     colonne unique laissait la moitie basse de la
-                //     grille hors de l'ecran et ecrasait les cartes en
-                //     bandeaux de 300 x 120.
+                //   - grand ecran couche (PC, TV, tablette) : deux
+                //     compartiments cote a cote, le PLATEAU (le trio) a
+                //     gauche et la MAIN (les six choix) a droite. Les
+                //     cartes sont calculees pour REMPLIR leur
+                //     compartiment, sans defilement ;
+                //   - telephone : tout en colonne, les cartes de choix
+                //     dimensionnees pour tenir dans la hauteur restante
+                //     (defilement seulement sur un tres petit ecran).
                 Expanded(
                   child: LayoutBuilder(builder: (context, contraintes) {
-                    final paysage = contraintes.maxWidth >= 720 &&
-                        contraintes.maxWidth > contraintes.maxHeight * 1.3;
-                    // Hauteur d'une carte de choix : la grille (2 rangees)
-                    // occupe en paysage la hauteur restante sous le
-                    // libelle et au-dessus de la progression.
-                    _hauteurCarteChoix = paysage
-                        ? ((contraintes.maxHeight - 150) / 2).clamp(120.0, 260.0)
-                        : 120;
-                    final gauche = <Widget>[
-                        const SizedBox(height: 14),
-
-                // =======================================================
-                // SECTION TRIO : E + C = ? (LE CENTRE DU JEU)
-                // =======================================================
-                // C'est la piece maitresse de l'ecran. Trois cartes sont
-                // affichees dans un conteneur en verre depoli :
-                //   - Carte Emettrice (bordure bleue) : l'image de base
-                //   - Carte Cable (bordure orange) : la transformation
-                //   - Carte Receptrice (bordure verte ou masquee) : le resultat
-                //
-                // Les operateurs (+, =) sont des losanges dores au lieu
-                // de simples cercles, pour un style plus premium.
-                //
-                // Le conteneur a un degrade subtil sur le bord superieur
-                // pour le distinguer du fond.
-                // =======================================================
-                        Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 14),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            // Fond plus doux : gradient tres subtil.
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: 0.035),
-                                Colors.white.withValues(alpha: 0.012),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.06),
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              // Label "TRIO" en lettres espacees, plus discret.
-                              Text(
-                                tr('game.trio'),
-                                style: GoogleFonts.exo2(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.25),
-                                  letterSpacing: 5,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              // Les 3 cartes du trio avec operateurs losange.
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  GameTrioCard(
-                                    card: _currentEmettrice,
-                                    label: tr('game.emettrice'),
-                                    borderColor: const Color(0xFF42A5F5),
-                                    pulseAnimation: _pulseAnimation,
-                                    pulseController: _pulseController,
-                                    onView: () =>
-                                        _showCardFullscreen(_currentEmettrice),
-                                  ),
-                                  const GameOperatorBadge(symbol: '+'),
-                                  GameTrioCard(
-                                    card: _currentCable,
-                                    label: tr('game.cable'),
-                                    borderColor: const Color(0xFFFF6B35),
-                                    pulseAnimation: _pulseAnimation,
-                                    pulseController: _pulseController,
-                                    onView: () =>
-                                        _showCardFullscreen(_currentCable),
-                                  ),
-                                  const GameOperatorBadge(symbol: '='),
-                                  GameTrioCard(
-                                    card: _currentReceptrice,
-                                    label: tr('game.receptrice'),
-                                    borderColor: const Color(0xFF66BB6A),
-                                    isMasked: !_isAnswered,
-                                    isRevealed: _isAnswered,
-                                    pulseAnimation: _pulseAnimation,
-                                    pulseController: _pulseController,
-                                    onView: () =>
-                                        _showCardFullscreen(_currentReceptrice),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Texte de la question (plus doux, moins charge).
-                        Text(
-                          tr('game.question'),
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.exo2(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white.withValues(alpha: 0.55),
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                // =======================================================
-                // BANNIERE DE FEEDBACK (correct / incorrect / timeout)
-                // =======================================================
-                // Trois etats possibles :
-                //   1. Correct : banniere verte avec checkmark bounce +
-                //      texte "+XX pts" et icone d'etoiles
-                //   2. Incorrect : banniere rouge avec X + shake animation
-                //   3. Timeout : banniere rouge avec icone horloge
-                //
-                // La banniere utilise ScaleTransition (elasticOut) pour
-                // apparaitre avec un rebond. Le shake (translateX oscillation)
-                // est ajoute par-dessus pour les erreurs.
-                // =======================================================
-                SizedBox(
-                  height: 44,
-                  child: _isAnswered
-                      ? AnimatedBuilder(
-                          // Utiliser le shakeAnimation pour le deplacement horizontal.
-                          animation: _shakeAnimation,
-                          builder: (context, child) {
-                            // Appliquer le shake uniquement pour les mauvaises reponses.
-                            final offset = _lastAnswerCorrect
-                                ? 0.0
-                                : _shakeAnimation.value;
-                            return Transform.translate(
-                              offset: Offset(offset, 0),
-                              child: child,
-                            );
-                          },
-                          child: ScaleTransition(
-                            scale: _feedbackScale,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                // Degrade de fond vert ou rouge selon la reponse.
-                                gradient: LinearGradient(
-                                  colors: _lastAnswerCorrect
-                                      ? [
-                                          const Color(0xFF66BB6A)
-                                              .withValues(alpha: 0.25),
-                                          const Color(0xFF388E3C)
-                                              .withValues(alpha: 0.15),
-                                        ]
-                                      : [
-                                          const Color(0xFFEF5350)
-                                              .withValues(alpha: 0.25),
-                                          const Color(0xFFC62828)
-                                              .withValues(alpha: 0.15),
-                                        ],
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: _lastAnswerCorrect
-                                      ? const Color(0xFF66BB6A)
-                                          .withValues(alpha: 0.4)
-                                      : const Color(0xFFEF5350)
-                                          .withValues(alpha: 0.4),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // Icone : check, X ou horloge.
-                                  Icon(
-                                    _lastAnswerCorrect
-                                        ? Icons.check_circle_rounded
-                                        : _selectedCardId == null
-                                            ? Icons.access_time_rounded
-                                            : Icons.cancel_rounded,
-                                    color: _lastAnswerCorrect
-                                        ? const Color(0xFF66BB6A)
-                                        : const Color(0xFFEF5350),
-                                    size: 22,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  // Texte de feedback avec points.
-                                  Text(
-                                    _lastAnswerCorrect
-                                        ? '${tr('game.correct')}  +$_lastPointsGained ${tr('common.pts')}'
-                                        : _selectedCardId == null
-                                            ? tr('game.timeout')
-                                            : tr('game.incorrect'),
-                                    style: GoogleFonts.rajdhani(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: _lastAnswerCorrect
-                                          ? const Color(0xFF66BB6A)
-                                          : const Color(0xFFEF5350),
-                                    ),
-                                  ),
-                                  // Etoile bonus si correct.
-                                  if (_lastAnswerCorrect) ...[
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.auto_awesome,
-                                      color: Color(0xFFF7C948),
-                                      size: 16,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                        ),
-                    ];
-                    final droite = <Widget>[
-                        const SizedBox(height: 12),
-
-                        // Label "Choisissez la bonne image".
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 3,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [Color(0xFFFF6B35), Color(0xFFF7C948)],
-                                  ),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                tr('game.choose'),
-                                style: GoogleFonts.rajdhani(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white.withValues(alpha: 0.45),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        // Grille de choix 3 colonnes x 2 lignes (6 cartes).
-                        // Design moderne : cartes en grille au lieu du scroll
-                        // horizontal, pour une meilleure visibilite et UX.
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Column(
-                            children: [
-                              // Ligne 1 : cartes 0, 1, 2.
-                              Row(
-                                children: List.generate(3, (i) {
-                                  if (i >= _choices.length) return const Expanded(child: SizedBox());
-                                  return Expanded(child: _buildGridChoiceCard(i));
-                                }),
-                              ),
-                              const SizedBox(height: 8),
-                              // Ligne 2 : cartes 3, 4, 5.
-                              Row(
-                                children: List.generate(3, (i) {
-                                  final idx = i + 3;
-                                  if (idx >= _choices.length) return const Expanded(child: SizedBox());
-                                  return Expanded(child: _buildGridChoiceCard(idx));
-                                }),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ];
-                    final bas = <Widget>[
-                        const SizedBox(height: 12),
-
-                        // Barre de progression.
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '${tr('game.question_of')} $_questionNumber / $_totalQuestions',
-                                    style: GoogleFonts.rajdhani(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white.withValues(alpha: 0.4),
-                                    ),
-                                  ),
-                                  if (_streak >= 2)
-                            AnimatedBuilder(
-                              animation: _pulseController,
-                              builder: (context, child) {
-                                // Interpolation de couleur orange -> rouge
-                                // synchronisee avec le pulse controller.
-                                final color = Color.lerp(
-                                  const Color(0xFFFF6B35),
-                                  const Color(0xFFEF5350),
-                                  _pulseController.value,
-                                )!;
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: color.withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // Icone flamme avec couleur animee.
-                                      Icon(
-                                        Icons.local_fire_department_rounded,
-                                        size: 14,
-                                        color: color,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${tr('game.streak_label')} $_streak',
-                                        style: GoogleFonts.rajdhani(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: color,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Indicateurs de points (un par question).
-                      // Chaque point est un petit cercle : rempli si la
-                      // question a ete repondue, vide sinon, avec le point
-                      // courant legerement plus grand.
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(_totalQuestions, (i) {
-                          final isAnswered = i < _questionNumber - 1 ||
-                              (i == _questionNumber - 1 && _isAnswered);
-                          final isCurrent = i == _questionNumber - 1;
-                          return Container(
-                            width: isCurrent ? 10 : 7,
-                            height: isCurrent ? 10 : 7,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              // Degrade orange->or pour les points repondus.
-                              gradient: isAnswered
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFF6B35),
-                                        Color(0xFFF7C948),
-                                      ],
-                                    )
-                                  : null,
-                              // Contour pour les points non repondus.
-                              border: isAnswered
-                                  ? null
-                                  : Border.all(
-                                      color: Colors.white
-                                          .withValues(alpha: 0.15),
-                                      width: 1,
-                                    ),
-                              // Glow pour le point courant.
-                              boxShadow: isCurrent
-                                  ? [
-                                      BoxShadow(
-                                        color: const Color(0xFFFF6B35)
-                                            .withValues(alpha: 0.4),
-                                        blurRadius: 6,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                          );
-                        }),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Barre de progression custom.
-                      // Track sombre (#0D0D20, 6px, arrondi) + remplissage
-                      // degrade orange->or proportionnel a la progression.
-                      Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0D0D20),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            // Calculer la largeur du remplissage.
-                            final fillWidth = constraints.maxWidth *
-                                (_questionNumber / _totalQuestions);
-                            return Stack(
-                              children: [
-                                // Remplissage degrade anime.
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 400),
-                                  width: fillWidth,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFF6B35),
-                                        Color(0xFFF7C948),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                            ],
-                          ),
-                        ),
-                    ];
+                    final larg = contraintes.maxWidth;
+                    final haut = contraintes.maxHeight;
+                    final paysage = larg >= 720 && larg > haut * 1.15;
                     if (paysage) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: SingleChildScrollView(
-                              child: Column(children: gauche),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 6,
-                            child: SingleChildScrollView(
-                              child: Column(children: [...droite, ...bas]),
-                            ),
-                          ),
-                        ],
-                      );
+                      return _miseEnPageLarge(tr, larg, haut);
                     }
-                    return SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(children: [...gauche, ...droite, ...bas]),
-                    );
+                    return _miseEnPageTelephone(tr, larg, haut);
                   }),
                 ), // Fin Expanded + LayoutBuilder
               ],
@@ -1835,6 +1400,594 @@ class _TGamePageState extends ConsumerState<TGamePage>
   }
 
 
+  /// Banniere de verdict sous le trio (juste / faux / temps ecoule).
+  Widget _banniereVerdict(String Function(String) tr) {
+    return SizedBox(
+      height: 44,
+      child: _isAnswered
+          ? AnimatedBuilder(
+              // Utiliser le shakeAnimation pour le deplacement horizontal.
+              animation: _shakeAnimation,
+              builder: (context, child) {
+                // Appliquer le shake uniquement pour les mauvaises reponses.
+                final offset = _lastAnswerCorrect
+                    ? 0.0
+                    : _shakeAnimation.value;
+                return Transform.translate(
+                  offset: Offset(offset, 0),
+                  child: child,
+                );
+              },
+              child: ScaleTransition(
+                scale: _feedbackScale,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    // Degrade de fond vert ou rouge selon la reponse.
+                    gradient: LinearGradient(
+                      colors: _lastAnswerCorrect
+                          ? [
+                              const Color(0xFF66BB6A)
+                                  .withValues(alpha: 0.25),
+                              const Color(0xFF388E3C)
+                                  .withValues(alpha: 0.15),
+                            ]
+                          : [
+                              const Color(0xFFEF5350)
+                                  .withValues(alpha: 0.25),
+                              const Color(0xFFC62828)
+                                  .withValues(alpha: 0.15),
+                            ],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _lastAnswerCorrect
+                          ? const Color(0xFF66BB6A)
+                              .withValues(alpha: 0.4)
+                          : const Color(0xFFEF5350)
+                              .withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Icone : check, X ou horloge.
+                      Icon(
+                        _lastAnswerCorrect
+                            ? Icons.check_circle_rounded
+                            : _selectedCardId == null
+                                ? Icons.access_time_rounded
+                                : Icons.cancel_rounded,
+                        color: _lastAnswerCorrect
+                            ? const Color(0xFF66BB6A)
+                            : const Color(0xFFEF5350),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      // Texte de feedback avec points.
+                      Text(
+                        _lastAnswerCorrect
+                            ? '${tr('game.correct')}  +$_lastPointsGained ${tr('common.pts')}'
+                            : _selectedCardId == null
+                                ? tr('game.timeout')
+                                : tr('game.incorrect'),
+                        style: GoogleFonts.rajdhani(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _lastAnswerCorrect
+                              ? const Color(0xFF66BB6A)
+                              : const Color(0xFFEF5350),
+                        ),
+                      ),
+                      // Etoile bonus si correct.
+                      if (_lastAnswerCorrect) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.auto_awesome,
+                          color: Color(0xFFF7C948),
+                          size: 16,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
+            );
+  }
+
+  /// Barre de progression des questions (bas de page).
+  Widget _progression(String Function(String) tr) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${tr('game.question_of')} $_questionNumber / $_totalQuestions',
+                style: GoogleFonts.rajdhani(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.4),
+                ),
+              ),
+              if (_streak >= 2)
+        AnimatedBuilder(
+          animation: _pulseController,
+          builder: (context, child) {
+            // Interpolation de couleur orange -> rouge
+            // synchronisee avec le pulse controller.
+            final color = Color.lerp(
+              const Color(0xFFFF6B35),
+              const Color(0xFFEF5350),
+              _pulseController.value,
+            )!;
+            return Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 3,
+              ),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: color.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Icone flamme avec couleur animee.
+                  Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 14,
+                    color: color,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${tr('game.streak_label')} $_streak',
+                    style: GoogleFonts.rajdhani(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+    ],
+    ),
+    const SizedBox(height: 8),
+    
+    // Indicateurs de points (un par question).
+    // Chaque point est un petit cercle : rempli si la
+    // question a ete repondue, vide sinon, avec le point
+    // courant legerement plus grand.
+    Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: List.generate(_totalQuestions, (i) {
+      final isAnswered = i < _questionNumber - 1 ||
+          (i == _questionNumber - 1 && _isAnswered);
+      final isCurrent = i == _questionNumber - 1;
+      return Container(
+        width: isCurrent ? 10 : 7,
+        height: isCurrent ? 10 : 7,
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          // Degrade orange->or pour les points repondus.
+          gradient: isAnswered
+              ? const LinearGradient(
+                  colors: [
+                    Color(0xFFFF6B35),
+                    Color(0xFFF7C948),
+                  ],
+                )
+              : null,
+          // Contour pour les points non repondus.
+          border: isAnswered
+              ? null
+              : Border.all(
+                  color: Colors.white
+                      .withValues(alpha: 0.15),
+                  width: 1,
+                ),
+          // Glow pour le point courant.
+          boxShadow: isCurrent
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFFF6B35)
+                        .withValues(alpha: 0.4),
+                    blurRadius: 6,
+                  ),
+                ]
+              : null,
+        ),
+      );
+    }),
+    ),
+    const SizedBox(height: 8),
+    
+    // Barre de progression custom.
+    // Track sombre (#0D0D20, 6px, arrondi) + remplissage
+    // degrade orange->or proportionnel a la progression.
+    Container(
+    height: 6,
+    decoration: BoxDecoration(
+      color: const Color(0xFF0D0D20),
+      borderRadius: BorderRadius.circular(3),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // Calculer la largeur du remplissage.
+        final fillWidth = constraints.maxWidth *
+            (_questionNumber / _totalQuestions);
+        return Stack(
+          children: [
+            // Remplissage degrade anime.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 400),
+              width: fillWidth,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFFF6B35),
+                    Color(0xFFF7C948),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+    ),
+        ],
+      ),
+    );
+  }
+
+  // =============================================================
+  // MISE EN PAGE : GRAND ECRAN (PC, TV, tablette couchee)
+  // =============================================================
+  // Deux compartiments cote a cote, separes d'une gouttiere :
+  //
+  //   +-------------------------------+ +-------------------------+
+  //   | PLATEAU               D2      | | TROUVEZ LE CABLE        |
+  //   |                               | |  [ ] [ ] [ ]            |
+  //   |   [E]   +   [?]   =   [R]     | |                         |
+  //   |  Quelle image complete... ?   | |  [ ] [ ] [ ]            |
+  //   |        [ verdict ]            | |                         |
+  //   +-------------------------------+ +-------------------------+
+  //   Question 3 / 8  .  .  .  ===================                 
+  //
+  // La largeur d'une carte est le PLUS PETIT de deux maxima : celui
+  // que permet la largeur du compartiment et celui que permet sa
+  // hauteur. Les cartes remplissent ainsi l'espace dans les deux
+  // sens, sur un portable 1366 x 768 comme sur une TV 1080p, sans
+  // jamais deborder ni laisser une moitie d'ecran vide.
+  // =============================================================
+
+  Widget _miseEnPageLarge(String Function(String) tr, double larg, double haut) {
+    const gouttiere = 16.0;
+    const hauteurProgression = 74.0;
+    final hauteurPanneaux = haut - hauteurProgression - gouttiere;
+    final largeurUtile = larg - 3 * gouttiere;
+    final largeurPlateau = largeurUtile * 0.54;
+    final largeurMain = largeurUtile - largeurPlateau;
+
+    // Plateau : 3 cartes + 2 operateurs (0,32 carte chacun) en largeur ;
+    // en hauteur, la carte et son etiquette, plus le libelle de la
+    // question et la banniere de verdict (~130 points).
+    final interieurPlateauL = largeurPlateau - 2 * kMargePanneau;
+    final interieurPlateauH =
+        hauteurPanneaux - kEnTetePanneau - kMargePanneau - 10;
+    final carteTrio = math.min(
+      interieurPlateauL / 3.7,
+      (interieurPlateauH - 140) * kRapportCarte / 1.08,
+    ).clamp(70.0, 260.0);
+
+    // Main : grille 3 x 2, 12 points entre les cartes.
+    final interieurMainL = largeurMain - 2 * kMargePanneau;
+    final interieurMainH = hauteurPanneaux - kEnTetePanneau - kMargePanneau - 10;
+    final carteChoix = math.min(
+      (interieurMainL - 2 * 14) / 3,
+      ((interieurMainH - 14) / 2) * kRapportCarte,
+    ).clamp(60.0, 230.0);
+
+    return Column(
+      children: [
+        const SizedBox(height: gouttiere),
+        SizedBox(
+          height: hauteurPanneaux,
+          child: Row(
+            children: [
+              const SizedBox(width: gouttiere),
+              SizedBox(
+                width: largeurPlateau,
+                child: PanneauJeu(
+                  titre: tr('game.board'),
+                  accent: const Color(0xFF42A5F5),
+                  aDroite: _pastilleDistance(),
+                  child: _plateau(tr, carteTrio),
+                ),
+              ),
+              const SizedBox(width: gouttiere),
+              SizedBox(
+                width: largeurMain,
+                child: PanneauJeu(
+                  titre: tr('game.find_$_placeMasquee'),
+                  accent: RoleCarte.values[_placeMasquee].couleur,
+                  child: _grilleChoix(carteChoix, 14),
+                ),
+              ),
+              const SizedBox(width: gouttiere),
+            ],
+          ),
+        ),
+        const Spacer(),
+        _progression(tr),
+      ],
+    );
+  }
+
+  // =============================================================
+  // MISE EN PAGE : TELEPHONE (portrait)
+  // =============================================================
+  Widget _miseEnPageTelephone(
+      String Function(String) tr, double larg, double haut) {
+    // Trio : trois cartes et deux operateurs dans la largeur.
+    final carteTrio = ((larg - 2 * 14 - 2 * kMargePanneau) / 3.7)
+        .clamp(70.0, 150.0);
+    final hauteurPlateau =
+        CarteMixalgo.hauteurTotale(carteTrio, avecEtiquette: true) + 70;
+    // Choix : ce qui reste de hauteur, en deux rangees ; jamais plus
+    // large qu'un tiers de l'ecran.
+    final reste = haut - hauteurPlateau - 44 - 30 - 74 - 40;
+    // Largeur utile : ecran moins la marge de page (14 de chaque
+    // cote) et la marge interieure du panneau, puis deux ecarts.
+    final carteChoix = math.min(
+      (larg - 2 * 14 - 2 * kMargePanneau - 2 * 10) / 3,
+      (reste / 2) * kRapportCarte,
+    ).clamp(70.0, 170.0);
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: PanneauJeu(
+              titre: tr('game.board'),
+              accent: const Color(0xFF42A5F5),
+              aDroite: _pastilleDistance(),
+              ajuster: false,
+              child: _plateau(tr, carteTrio, compact: true),
+            ),
+          ),
+          const SizedBox(height: 4),
+          _banniereVerdict(tr),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: PanneauJeu(
+              titre: tr('game.find_$_placeMasquee'),
+              accent: RoleCarte.values[_placeMasquee].couleur,
+              ajuster: false,
+              child: Center(child: _grilleChoix(carteChoix, 10)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _progression(tr),
+        ],
+      ),
+    );
+  }
+
+  /// Pastille « D1..D5 » du plateau : la distance jouee.
+  Widget _pastilleDistance() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF42A5F5).withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: const Color(0xFF42A5F5).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Text(
+        'D${_levelConfig.distance}',
+        style: GoogleFonts.rajdhani(
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF90CAF9),
+        ),
+      ),
+    );
+  }
+
+  // =============================================================
+  // LE PLATEAU : E + C = R, CHAQUE CARTE A SA PLACE
+  // =============================================================
+  Widget _plateau(String Function(String) tr, double carte,
+      {bool compact = false}) {
+    final operateur = carte * 0.32;
+    Widget place(int i) => _carteDuTrio(tr, i, carte);
+    Widget signe(String s) => SizedBox(
+          width: operateur,
+          child: Center(
+            child: GameOperatorBadge(
+              symbol: s,
+              taille: (carte * 0.22).clamp(22.0, 44.0),
+            ),
+          ),
+        );
+
+    final equation = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        place(0),
+        signe('+'),
+        place(1),
+        signe('='),
+        place(2),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(height: compact ? 6 : 12),
+        equation,
+        SizedBox(height: compact ? 12 : 20),
+        Text(
+          tr('game.question'),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.exo2(
+            fontSize: compact ? 13 : 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withValues(alpha: 0.7),
+            letterSpacing: 0.3,
+          ),
+        ),
+        if (!compact) ...[
+          const SizedBox(height: 4),
+          Text(
+            tr('game.equation_hint'),
+            style: GoogleFonts.rajdhani(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.5,
+              color: Colors.white.withValues(alpha: 0.35),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(width: carte * 3.6, child: _banniereVerdict(tr)),
+        ],
+      ],
+    );
+  }
+
+  /// Une place du trio : face visible, ou de dos avec un « ? » si
+  /// c'est la carte a trouver. A la reponse, la carte se retourne.
+  Widget _carteDuTrio(String Function(String) tr, int place, double largeur) {
+    final role = RoleCarte.values[place];
+    final carte = switch (place) {
+      0 => _currentEmettrice,
+      1 => _currentCable,
+      _ => _currentReceptrice,
+    };
+    final estLaQuestion = place == _placeMasquee;
+    final deDos = estLaQuestion && !_isAnswered;
+
+    return EntreeCarte(
+      // Nouvelle cle a chaque question : les cartes se redistribuent.
+      key: ValueKey('trio-$_questionNumber-$place'),
+      rang: place,
+      depart: const Offset(0, -0.25),
+      child: RetournementCarte(
+        child: CarteMixalgo(
+          key: ValueKey('trio-${carte['id']}-$deDos'),
+          largeur: largeur,
+          nom: carte['label'] as String,
+          imageUrl: carte['imageUrl'] as String,
+          role: role,
+          libelleRole: tr(role.cleLibelle),
+          deDos: deDos,
+          pulsation: deDos ? _pulseController : null,
+          etat: estLaQuestion && _isAnswered ? EtatCarte.juste : EtatCarte.normale,
+          onVoir: deDos ? null : () => _showCardFullscreen(carte),
+        ),
+      ),
+    );
+  }
+
+  // =============================================================
+  // LA MAIN : SIX CARTES PROPOSEES
+  // =============================================================
+  Widget _grilleChoix(double carte, double ecart) {
+    Widget rangee(int debut) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = debut; i < debut + 3; i++) ...[
+              if (i > debut) SizedBox(width: ecart),
+              i < _choices.length
+                  ? _carteDeChoix(i, carte)
+                  : SizedBox(width: carte),
+            ],
+          ],
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        rangee(0),
+        SizedBox(height: ecart),
+        rangee(3),
+      ],
+    );
+  }
+
+  /// Une carte de la main, avec son etat apres la reponse.
+  Widget _carteDeChoix(int index, double largeur) {
+    final card = _choices[index];
+    final cardId = card['id'] as String;
+    final choisie = _selectedCardId == cardId;
+    // Meme regle qu'a la validation : une carte acceptee ne doit
+    // jamais s'afficher en rouge. Les distracteurs excluant les
+    // autres reponses justes, une seule carte est concernee en
+    // pratique -- donc un seul reveal.
+    final juste = _validAnswerIds.contains(cardId);
+
+    final EtatCarte etat;
+    if (!_isAnswered) {
+      etat = EtatCarte.normale;
+    } else if (juste) {
+      etat = EtatCarte.juste;
+    } else if (choisie) {
+      etat = EtatCarte.fausse;
+    } else {
+      etat = EtatCarte.eteinte;
+    }
+
+    return EntreeCarte(
+      // Cle par question : la carte est RECREEE a chaque nouvelle
+      // question, ce qui rejoue l'entree ET l'autofocus. Sans elle, le
+      // focus de la telecommande disparaissait apres la premiere
+      // reponse (les cartes desactivees le perdent) et il fallait
+      // appuyer sur une fleche avant de pouvoir rejouer.
+      key: ValueKey('choix-$_questionNumber-$cardId'),
+      rang: index,
+      child: CarteMixalgo(
+        largeur: largeur,
+        nom: card['label'] as String,
+        // Vignette 256 px si la carte s'affiche petite, image pleine
+        // au-dela (grand ecran) : une vignette etiree a 200 points
+        // serait floue.
+        imageUrl: largeur <= 130
+            ? ((card['thumbUrl'] as String?) ?? card['imageUrl'] as String)
+            : card['imageUrl'] as String,
+        etat: etat,
+        autofocus: index == 0,
+        onVoir: () => _showCardFullscreen(card),
+        // On bloque aussi les taps en pause (pas seulement apres avoir
+        // repondu) : sinon le joueur pourrait "reflechir" en pause puis
+        // repondre au moment de resume, court-circuitant le bonus temps.
+        onTap: (_isAnswered || _isPaused) ? null : () => _handleAnswer(cardId),
+      ),
+    );
+  }
+
   // =============================================================
   // DIALOGUE DE CONFIRMATION DE SORTIE
   // =============================================================
@@ -1843,43 +1996,6 @@ class _TGamePageState extends ConsumerState<TGamePage>
   // le dialogue et reprend si le joueur choisit "Continuer".
   // Logique IDENTIQUE a l'original.
   // =============================================================
-
-  /// Construit une carte de choix pour la grille 3x2.
-  /// Wrapper qui recupere les donnees de la carte a l'index donne
-  /// et construit le widget avec les bons etats visuels.
-  Widget _buildGridChoiceCard(int index) {
-    final card = _choices[index];
-    final cardId = card['id'] as String;
-    final isSelected = _selectedCardId == cardId;
-    // Meme regle qu'a la validation : une carte acceptee ne doit
-    // jamais s'afficher en rouge. Les distracteurs excluant les
-    // autres reponses justes, une seule carte est concernee en
-    // pratique -- donc un seul reveal.
-    final isCorrectCard = _validAnswerIds.contains(cardId);
-    final isWrong = isSelected && _isAnswered && !isCorrectCard;
-    final isRevealed = isCorrectCard && _isAnswered;
-
-    return GameChoiceCard(
-      // Cle par question : la carte est RECREEE a chaque nouvelle
-      // question, ce qui rejoue l'autofocus. Sans elle, le focus de
-      // la telecommande disparaissait apres la premiere reponse
-      // (les cartes desactivees le perdent) et il fallait appuyer
-      // sur une fleche avant de pouvoir rejouer.
-      key: ValueKey('choix-$_questionNumber-$cardId'),
-      autofocus: index == 0,
-      hauteur: _hauteurCarteChoix,
-      card: card,
-      isSelected: isSelected,
-      isRevealed: isRevealed,
-      isWrong: isWrong,
-      feedbackScale: _feedbackScale,
-      onView: () => _showCardFullscreen(card),
-      // On bloque aussi les taps en pause (pas seulement apres avoir
-      // repondu) : sinon le joueur pourrait "reflechir" en pause puis
-      // repondre au moment de resume, court-circuitant le bonus temps.
-      onTap: (_isAnswered || _isPaused) ? null : () => _handleAnswer(cardId),
-    );
-  }
 
   void _showQuitDialog() {
     final tr = TLocale.of(context);
