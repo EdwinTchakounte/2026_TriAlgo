@@ -95,7 +95,13 @@ class _TQrScannerPageState extends ConsumerState<TQrScannerPage>
       return;
     }
     if (_scanned.any((s) => s.$1 == code)) {
-      _showSnack(tr('qr.already_scanned'), TColors.warning);
+      // La carte qu'on vient de lire est encore devant l'objectif :
+      // la camera la relit plusieurs fois par seconde, ce n'est pas
+      // une erreur du joueur. On n'avertit que s'il en represente une
+      // plus ancienne.
+      if (_scanned.last.$1 != code) {
+        _showSnack(tr('qr.already_scanned'), TColors.warning);
+      }
       return;
     }
 
@@ -122,6 +128,7 @@ class _TQrScannerPageState extends ConsumerState<TQrScannerPage>
       await _controller.stop();
       await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
+      ScaffoldMessenger.of(context).clearSnackBars();
       Navigator.of(context).pop(_scanned.map((s) => s.$1).toList());
     }
   }
@@ -134,7 +141,11 @@ class _TQrScannerPageState extends ConsumerState<TQrScannerPage>
 
   void _showSnack(String message, Color color) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    // Un message remplace le precedent. Empiles, ils defilaient encore
+    // bien apres le scan, par-dessus le resultat du trio.
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: color,
@@ -171,6 +182,19 @@ class _TQrScannerPageState extends ConsumerState<TQrScannerPage>
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
+            // Television, PC sans webcam, autorisation refusee : sans
+            // ce message l'ecran restait noir, sans explication.
+            errorBuilder: (context, _, _) => ColoredBox(
+              color: Colors.black,
+              child: Align(
+                alignment: const Alignment(0, -0.65),
+                child: Text(
+                  tr('qr.no_camera'),
+                  textAlign: TextAlign.center,
+                  style: TTypography.bodyMd(color: Colors.white),
+                ),
+              ),
+            ),
           ),
 
           // --- Cadre de visee anime ---

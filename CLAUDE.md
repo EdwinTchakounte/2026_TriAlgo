@@ -791,6 +791,18 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   (c'est lui qui lie l'appareil). `TAuthGate` sélectionne aussi le jeu possédé quand l'activation
   a été coupée entre ses deux requêtes.
 
+### Mode Coop (version 1.0.5)
+
+- « COOP → LANCER LE SCAN » ouvrait l'accueil : `TGameModePage` empile désormais
+  `TCollectiveModePage` par-dessus.
+- `VerifyTrioCardsUseCase` compare les cartes par `GraphCardEntity.nomVisible` (partagé avec
+  `GenerateGameQuestionUseCase`) : une image saisie deux fois a deux fiches, donc deux QR possibles.
+  Verrouillé par `test/mode_collectif_scan_test.dart`.
+- Sans caméra (TV, PC), le scanner affiche un message au lieu d'un écran noir.
+- **Les QR attendus contiennent l'UUID de la carte, et aucun outil du dépôt ne les produit.** Sans
+  QR sur les cartes imprimées, seul le numéro du trio est utilisable.
+- Sur le web, `mobile_scanner` charge ZXing depuis `unpkg.com`.
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`

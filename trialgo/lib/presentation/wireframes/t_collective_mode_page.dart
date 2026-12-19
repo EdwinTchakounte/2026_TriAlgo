@@ -288,26 +288,31 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: TSpacing.xl),
+          // Sur une television ou un petit PC, le medaillon poussait
+          // "COMMENCER LA PARTIE" sous le bord de l'ecran : a la
+          // telecommande, rien ne laissait deviner qu'il existait.
+          if (MediaQuery.sizeOf(context).height >= 640) ...[
+            const SizedBox(height: TSpacing.xl),
 
-          // --- Icone hero ---
-          Center(
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: TColors.success.withValues(alpha: 0x33 / 255),
-                boxShadow: TElevation.glowSuccess,
-              ),
-              child: const Icon(
-                Icons.groups_rounded,
-                size: 48,
-                color: TColors.success,
+            // --- Icone hero ---
+            Center(
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: TColors.success.withValues(alpha: 0x33 / 255),
+                  boxShadow: TElevation.glowSuccess,
+                ),
+                child: const Icon(
+                  Icons.groups_rounded,
+                  size: 48,
+                  color: TColors.success,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: TSpacing.xl),
+            const SizedBox(height: TSpacing.xl),
+          ],
 
           // --- Titre + description ---
           Text(
@@ -318,7 +323,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
           const SizedBox(height: TSpacing.sm),
           Text(
             "Joue avec tes cartes physiques MIXALGO.\n"
-            "Scanne 3 cartes a chaque tour pour vérifier\n"
+            "Scanne 3 cartes à chaque tour pour vérifier\n"
             "si ton trio est validé.",
             textAlign: TextAlign.center,
             style: TTypography.bodyMd(color: colors.textSecondary),
@@ -378,6 +383,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
             trailingIcon: Icons.play_arrow_rounded,
             fullWidth: true,
             size: AppButtonSize.lg,
+            autofocus: true,
             onPressed: _startGame,
           ),
           const SizedBox(height: TSpacing.xxl),
@@ -479,6 +485,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
           icon: Icons.qr_code_scanner_rounded,
           fullWidth: true,
           size: AppButtonSize.lg,
+          autofocus: true,
           onPressed: _scanForRound,
         ),
         const SizedBox(height: TSpacing.md),
@@ -490,7 +497,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: TSpacing.md),
               child: Text(
-                'OU NUMÉRO DE NOEUD',
+                'OU NUMÉRO DU TRIO',
                 style: TTypography.labelSm(color: colors.textTertiary),
               ),
             ),
@@ -508,6 +515,8 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
                 hint: 'Ex: 12',
                 prefixIcon: Icons.numbers_rounded,
                 keyboardType: TextInputType.number,
+                // Entree (clavier, telecommande) vaut OK.
+                onSubmitted: (_) => _verifyByNumber(),
               ),
             ),
             const SizedBox(width: TSpacing.sm),
@@ -606,6 +615,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
               : Icons.arrow_forward_rounded,
           fullWidth: true,
           size: AppButtonSize.lg,
+          autofocus: true,
           onPressed: _nextRound,
         ),
         const SizedBox(height: TSpacing.sm),
@@ -663,7 +673,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
       title = 'Continue !';
     } else {
       tone = TColors.error;
-      title = 'A retenter !';
+      title = 'À retenter !';
     }
 
     return SingleChildScrollView(
@@ -734,7 +744,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
                 ),
                 const SizedBox(height: TSpacing.sm),
                 Text(
-                  'Precision : $accuracy%',
+                  'Précision : $accuracy%',
                   style: TTypography.bodyLg(color: colors.textSecondary),
                 ),
               ],

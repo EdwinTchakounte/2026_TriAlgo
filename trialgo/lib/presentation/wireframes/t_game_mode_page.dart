@@ -46,6 +46,7 @@ import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/presentation/wireframes/t_theme.dart';
 // Notre fichier de theme centralise : couleurs, degrades, styles texte.
 
+import 'package:trialgo/presentation/wireframes/t_collective_mode_page.dart';
 import 'package:trialgo/presentation/wireframes/t_home_page.dart';
 // La page vers laquelle on navigue apres le choix du mode.
 
@@ -1094,11 +1095,21 @@ class _TGameModePageState extends State<TGameModePage>
 
     final VoidCallback? continuer = _selectedMode != null
         ? () {
-            Navigator.of(context).pushReplacement(
+            final navigateur = Navigator.of(context);
+            navigateur.pushReplacement(
               MaterialPageRoute(builder: (_) => const THomePage()),
               // "pushReplacement" : remplace cette page par THomePage.
               // L'utilisateur ne peut pas revenir ici avec "retour".
             );
+            // COOP : le mode collectif s'ouvre PAR-DESSUS l'accueil.
+            // Avant, les deux choix menaient a l'accueil et le bouton
+            // "LANCER LE SCAN" ne lancait rien. Retour ramene a
+            // l'accueil, comme depuis la tuile "Collectif".
+            if (_selectedMode == 1) {
+              navigateur.push(
+                MaterialPageRoute(builder: (_) => const TCollectiveModePage()),
+              );
+            }
           }
         : null;
 
