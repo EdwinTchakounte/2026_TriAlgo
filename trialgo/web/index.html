@@ -39,6 +39,18 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body style="background:#05031A">
+  <!-- Ecran d'attente : sur une connexion lente la page restait vide
+       et semblait en panne. Retire des la premiere image du jeu. -->
+  <div id="attente" role="status" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:600 18px system-ui,sans-serif;text-align:center">
+    <img src="icons/Icon-192.png" alt="MIXALGO" width="96" height="96">
+    <div>Chargement du jeu…</div>
+    <div style="font-weight:400;font-size:14px;opacity:.7">Le premier lancement peut prendre jusqu'à une minute.</div>
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', function () {
+      var a = document.getElementById('attente'); if (a) a.remove();
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
