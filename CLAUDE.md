@@ -777,6 +777,20 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   `application/wasm` à `gzip_types` du vhost. `web/index.html` affiche « Chargement du jeu… »
   jusqu'à l'événement `flutter-first-frame`.
 
+### Cartes en double et connexion sur PC (version 1.0.4)
+
+- **« MixAlgo Puzzle 1 » contient dix images saisies deux fois** (deux fiches, un seul nom :
+  D9, E5, F1, H4, K4, M3, T3, V6, Z8 et une paire de W9) et quatre noms portés par des images
+  différentes (H3, R5, W6, W9). Le jeu raisonnait en identifiants : un double de la bonne réponse
+  servait de piège, et le joueur qui touchait la bonne image était compté faux (262 questions sur
+  4 890 simulées). `GenerateGameQuestionUseCase` raisonne désormais par **nom** (`_nom`) pour les
+  pièges, les réponses acceptées et la variété. Verrouillé par « une image en double ne sert
+  jamais de piege ». Le nettoyage des fiches dans le studio reste souhaitable.
+- **Connexion sur le web** : elle redemandait toujours le code de la boîte, même à un joueur qui
+  possédait le jeu. `TAuthPage` passe par `TAuthGate` sur le web ; sur mobile le code reste demandé
+  (c'est lui qui lie l'appareil). `TAuthGate` sélectionne aussi le jeu possédé quand l'activation
+  a été coupée entre ses deux requêtes.
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`

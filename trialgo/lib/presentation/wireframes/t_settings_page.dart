@@ -169,7 +169,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
 
               // Version + marque.
               Text(
-                'MIXALGO · v1.0.3',
+                'MIXALGO · v1.0.4',
                 textAlign: TextAlign.center,
                 style: TTypography.labelSm(color: colors.textTertiary),
               ),

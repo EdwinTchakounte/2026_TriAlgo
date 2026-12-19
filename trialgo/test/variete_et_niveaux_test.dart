@@ -70,7 +70,8 @@ int _repetitionMax(List<GameQuestion> partie) {
   final compte = <String, int>{};
   for (final q in partie) {
     for (final c in q.trioOrdonne) {
-      compte[c.id] = (compte[c.id] ?? 0) + 1;
+      // Par NOM : deux fiches d'une meme image sont une seule carte.
+      compte[c.label] = (compte[c.label] ?? 0) + 1;
     }
   }
   return compte.values.reduce(math.max);
@@ -143,6 +144,45 @@ void main() {
       });
     });
   }
+
+  // Le vrai jeu contient dix images saisies deux fois. Toucher la
+  // bonne image pouvait etre compte faux.
+  test('une image en double ne sert jamais de piege', () async {
+    final service = await _charger('mixalgo_puzzle_1');
+    final plan = service.logicalNodes!.plan;
+    final noms = {for (final c in service.cards.values) c.id: c.label};
+    final reponses = <String, Set<String>>{};
+    String cle(String a, String b) => ([a, b]..sort()).join('|');
+    for (var d = 1; d <= 5; d++) {
+      for (final t in service.logicalNodes!.trios(d)) {
+        final n = [for (final c in t.allCards) noms[c.id]!];
+        for (var i = 0; i < 3; i++) {
+          (reponses[cle(n[(i + 1) % 3], n[(i + 2) % 3])] ??= {}).add(n[i]);
+        }
+      }
+    }
+    var questions = 0, doublons = 0, pieges = 0;
+    for (var essai = 0; essai < 30; essai++) {
+      final usecase = GenerateGameQuestionUseCase(service);
+      for (var n = 1; n <= plan.total + 1; n++) {
+        for (final q in _jouer(usecase, plan.config(n))) {
+          questions++;
+          final vus = [...q.visibleCards, ...q.choices].map((c) => c.label);
+          if (vus.toSet().length != 8) doublons++;
+          final justes = reponses[cle(
+              q.visibleCards[0].label, q.visibleCards[1].label)]!;
+          if (q.choices.any((c) =>
+              justes.contains(c.label) && !q.validAnswerIds.contains(c.id))) {
+            pieges++;
+          }
+        }
+      }
+    }
+    // ignore: avoid_print
+    print('$questions questions, $doublons avec doublon, $pieges injustes');
+    expect(doublons, 0);
+    expect(pieges, 0);
+  });
 
   test('apres le dernier niveau : mode Maitre, pas un retour en D1', () async {
     final plan = (await _charger('mixalgo_puzzle_1')).logicalNodes!.plan;
