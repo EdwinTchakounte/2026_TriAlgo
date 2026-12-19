@@ -116,9 +116,13 @@ class VerifyTrioCardsUseCase {
     if (cardIds.length != 3) {
       return VerifyTrioResult.invalid('Il faut exactement 3 cartes');
     }
-    final scannedSet = cardIds.toSet();
+    // Noms et non identifiants (cf. _matchLogical). Une carte inconnue
+    // garde son identifiant : elle ne correspondra a aucun trio.
+    final scannedSet = {
+      for (final id in cardIds) _syncService.cards[id]?.nomVisible ?? id,
+    };
     if (scannedSet.length != 3) {
-      return VerifyTrioResult.invalid('Cartes en doublon');
+      return VerifyTrioResult.invalid('Deux de ces cartes sont identiques');
     }
 
     // Le pool logique doit avoir ete precompute (via syncAndBuild).
@@ -166,28 +170,13 @@ class VerifyTrioCardsUseCase {
     LogicalNodeEntity logical,
     Set<String> scannedSet,
   ) {
-    final aId = logical.cardA.id;
-    final bId = logical.cardB.id;
-    final cId = logical.cardC.id;
+    // Comparaison par NOM et non par identifiant : une image saisie
+    // deux fois dans le studio a deux fiches, donc deux QR possibles.
+    // Le joueur qui pose la bonne carte doit etre valide, quelle que
+    // soit la fiche que porte son QR.
+    final noms = {for (final c in logical.allCards) c.nomVisible};
+    if (noms.length != 3 || !noms.containsAll(scannedSet)) return null;
 
-    // Le generator logique garantit deja cette propriete, mais
-    // defensive : un noeud ou 2 cartes sont identiques ne peut pas
-    // correspondre a un scan de 3 cartes distinctes.
-    if (aId == bId || bId == cId || aId == cId) return null;
-
-    // Les 3 cartes du noeud logique doivent TOUTES etre dans le set
-    // scanne. Comme les 3 sont distinctes et que le set a 3 elements
-    // distincts, ca garantit l'egalite des ensembles.
-    if (!scannedSet.contains(aId)) return null;
-    if (!scannedSet.contains(bId)) return null;
-    if (!scannedSet.contains(cId)) return null;
-
-    // Match trouve. On construit le resultat avec :
-    //   - distance : 1, 2 ou 3
-    //   - cardLabels : dans l'ordre cardA/B/C du noeud logique
-    //   - sourceNodeIndices : les noeuds natifs traverses
-    //     (ex: [1, 16] pour D2 = "N01 → N16")
-    //   - trackingKey : pour debug / admin
     return VerifyTrioResult.success(
       distance: logical.distance,
       cardLabels: [

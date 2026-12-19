@@ -531,11 +531,12 @@ class TLocale extends InheritedWidget {
 
     // --- QR Scanner (refonte) ---
     'qr.title': 'Scanner un trio',
-    'qr.scanned_count': 'Cartes scannees',
+    'qr.scanned_count': 'Cartes scannées',
     'qr.restart': 'Recommencer',
     'qr.not_recognized': 'QR non reconnu',
-    'qr.already_scanned': 'Carte déjà scannee',
+    'qr.already_scanned': 'Carte déjà scannée',
     'qr.not_in_game': "Cette carte n'appartient pas à ce jeu",
+    'qr.no_camera': "Caméra indisponible.\nReviens en arrière et saisis le numéro du trio.",
 
     // --- Tutorial (refonte, tuto.title existe deja) ---
     'tuto.hero_title': 'Le trio magique',
@@ -1057,6 +1058,7 @@ class TLocale extends InheritedWidget {
     'qr.not_recognized': 'QR not recognized',
     'qr.already_scanned': 'Card already scanned',
     'qr.not_in_game': "This card doesn't belong to this game",
+    'qr.no_camera': 'Camera unavailable.\nGo back and enter the trio number.',
 
     // --- Tutorial (tuto.title already exists) ---
     'tuto.hero_title': 'The magic trio',

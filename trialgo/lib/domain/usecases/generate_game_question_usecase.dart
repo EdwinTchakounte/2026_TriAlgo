@@ -458,10 +458,7 @@ class GenerateGameQuestionUseCase {
 
   /// Ce que le joueur VOIT : deux fiches du meme nom sont pour lui la
   /// meme carte. Sans nom, la fiche compte pour elle-meme.
-  static String _nom(GraphCardEntity carte) {
-    final nom = carte.label.trim().toLowerCase();
-    return nom.isEmpty ? carte.id : nom;
-  }
+  static String _nom(GraphCardEntity carte) => carte.nomVisible;
 
   /// Cartes completant [a] et [b], leurs doubles de meme nom compris.
   Set<String> _completions(

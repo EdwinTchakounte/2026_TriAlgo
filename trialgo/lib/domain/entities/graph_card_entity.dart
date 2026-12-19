@@ -176,4 +176,12 @@ class GraphCardEntity {
     }
     return 'https://olovolsbopjporwpuphm.supabase.co/storage/v1/object/public/trialgo-cards/$chemin';
   }
+
+  /// Ce que le joueur VOIT : deux fiches du meme nom sont pour lui la
+  /// meme carte (une image saisie deux fois dans le studio). Sans nom,
+  /// la fiche compte pour elle-meme.
+  String get nomVisible {
+    final nom = label.trim().toLowerCase();
+    return nom.isEmpty ? id : nom;
+  }
 }
