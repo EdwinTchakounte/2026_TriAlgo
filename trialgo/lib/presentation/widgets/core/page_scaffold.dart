@@ -40,6 +40,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
@@ -187,10 +188,16 @@ class _PageHeader extends StatelessWidget {
           // On garde toujours un padding gauche pour aligner le
           // titre meme quand le back est absent.
           if (showBack && Navigator.of(context).canPop())
-            IconButton(
-              icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
-              onPressed: () => Navigator.of(context).pop(),
-              tooltip: 'Retour',
+            RetourTele(
+              child: IconButton(
+                icon:
+                    Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
+                // maybePop et non pop : pop passerait outre le PopScope
+                // d'un ecran qui a quelque chose a faire avant de
+                // partir (quitter une salle de duel, confirmer...).
+                onPressed: () => Navigator.of(context).maybePop(),
+                tooltip: 'Retour',
+              ),
             )
           else
             const SizedBox(width: TSpacing.xxl),

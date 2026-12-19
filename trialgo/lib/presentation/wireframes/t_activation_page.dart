@@ -37,6 +37,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
+import 'package:trialgo/core/api/api_config.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/elevation.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
@@ -48,6 +50,7 @@ import 'package:trialgo/presentation/providers/audio_provider.dart';
 import 'package:trialgo/presentation/providers/profile_provider.dart';
 import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
+import 'package:trialgo/presentation/wireframes/t_duel_accueil_page.dart';
 import 'package:trialgo/presentation/wireframes/t_graph_loading_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
@@ -269,6 +272,22 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
             onPressed: _handleActivate,
           ),
 
+          // Un invite joue les duels sans posseder la boite : seul le
+          // createur de la salle doit l'avoir.
+          if (!hasReturn && ApiConfig.isFastApi) ...[
+            const SizedBox(height: TSpacing.md),
+            AppButton.ghost(
+              label: tr('duel.guest_cta'),
+              icon: Icons.bolt_rounded,
+              fullWidth: true,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const TDuelAccueilPage(peutCreer: false),
+                ),
+              ),
+            ),
+          ],
+
           if (hasReturn) ...[
             const SizedBox(height: TSpacing.md),
             AppButton.ghost(
@@ -337,7 +356,7 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
           width: 2,
         ),
       ),
-      child: TextField(
+      child: ChampTele(child: TextField(
         controller: _codeController,
         enabled: !_isLoading,
         textAlign: TextAlign.center,
@@ -366,7 +385,7 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
         ),
-      ),
+      )),
     );
   }
 

@@ -23,7 +23,7 @@ pour notre compte (hébergeur, Brevo pour les courriels) **ne comptent pas** com
 | Catégorie Google | Donnée | Collectée | Partagée | Facultative | Finalité |
 |---|---|---|---|---|---|
 | Infos personnelles → Adresse e-mail | e-mail du compte | Oui | Non | Non | Gestion du compte, courriels de service |
-| Infos personnelles → Nom | pseudo (`username`) | Oui | Non | Oui (modifiable) | Fonctionnalités de l'app (classement) |
+| Infos personnelles → Nom | pseudo (`username`) et nom saisi pour un duel (effacé avec la salle) | Oui | Non | Oui (modifiable) | Fonctionnalités de l'app (classement) |
 | Infos personnelles → Autres infos | avatar choisi (identifiant d'une image fournie par l'app) | Oui | Non | Oui | Fonctionnalités de l'app |
 | Activité dans les applis → Autres actions | parties jouées, scores, niveaux, étoiles, fusions vues, cartes débloquées | Oui | Non | Non | Fonctionnalités de l'app |
 | Identifiants d'appareil ou autres | Android ID, transmis à l'activation d'un code | Oui | Non | Non | Prévention de la fraude (liaison code ↔ appareil) |

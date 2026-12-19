@@ -13,7 +13,7 @@ Catégorie à choisir : **Jeu → Puzzle / réflexion** (« Puzzle »).
 | Langage grossier | Non | |
 | Drogues, alcool, tabac | Non | |
 | Jeux d'argent, simulés ou réels | **Non** | Le code d'activation est vendu **hors de l'app**, avec le jeu de cartes. Aucun achat ni mise dans l'app |
-| Interaction entre utilisateurs | **Non** | Pas de messagerie. Le classement montre seulement des pseudos et des scores |
+| Interaction entre utilisateurs | **Non** | Pas de messagerie ni d'échange de contenu. Le classement montre des pseudos et des scores ; le duel en réseau (2 à 3 joueurs, sur code) montre en plus le nom saisi pour la partie. **Vérifier la formulation exacte de la question au moment de remplir le formulaire** : si elle vise aussi le jeu à plusieurs, répondre Oui |
 | Partage de la position | Non | |
 | Achats numériques dans l'app | **Non** | |
 

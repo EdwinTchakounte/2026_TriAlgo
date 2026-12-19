@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trialgo/presentation/widgets/core/app_button.dart';
+import 'package:trialgo/presentation/widgets/core/app_text_field.dart';
+import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 
 Widget _page(Widget enfant) => MaterialApp(home: Scaffold(body: Center(child: enfant)));
@@ -73,6 +75,78 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.select);
     await t.pumpAndSettle();
     expect(appuis, 1);
+  });
+
+  testWidgets('on sort d\'un champ de saisie avec Haut et Bas', (t) async {
+    final nom = TextEditingController();
+    final code = TextEditingController();
+    var appuis = 0;
+    await t.pumpWidget(_page(Column(mainAxisSize: MainAxisSize.min, children: [
+      AppTextField(controller: nom),
+      AppTextField(controller: code),
+      AppButton.primary(label: 'Rejoindre', onPressed: () => appuis++),
+    ])));
+    await t.tap(find.byType(TextField).first);
+    await t.pump();
+    bool dans(int i) => t
+        .state<EditableTextState>(find.byType(EditableText).at(i))
+        .widget
+        .focusNode
+        .hasFocus;
+    expect(dans(0), isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    expect(dans(1), isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await t.pump();
+    expect(dans(0), isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    expect(appuis, 1);
+  });
+
+  testWidgets('Retour : Bas mene au premier champ, OK respecte PopScope',
+      (t) async {
+    var demandes = 0;
+    final cle = GlobalKey<NavigatorState>();
+    await t.pumpWidget(MaterialApp(navigatorKey: cle, home: const SizedBox()));
+    cle.currentState!.push(MaterialPageRoute(
+      builder: (_) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (_, _) => demandes++,
+        child: PageScaffold(
+          title: 'Duel',
+          child: Column(children: [
+            const AppTextField(prefixIcon: Icons.person),
+            AppButton.primary(
+                label: 'Rejoindre', fullWidth: true, onPressed: () {}),
+          ]),
+        ),
+      ),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byTooltip('Retour'));
+    await t.pump();
+    expect(demandes, 1);
+    expect(find.text('Duel'), findsOneWidget);
+
+    Focus.of(t.element(find.byIcon(Icons.arrow_back_rounded))).requestFocus();
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    expect(
+        t
+            .state<EditableTextState>(find.byType(EditableText))
+            .widget
+            .focusNode
+            .hasFocus,
+        isTrue);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
   });
 
   test('les fleches deplacent le focus, web compris', () {

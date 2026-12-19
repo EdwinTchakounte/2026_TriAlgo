@@ -167,3 +167,71 @@ class _TvFocusableState extends State<TvFocusable> {
     );
   }
 }
+
+// =============================================================
+// WIDGET : ChampTele
+// =============================================================
+// Un champ de saisie garde les fleches pour deplacer son curseur. Sur
+// une seule ligne, Haut et Bas n'y servent a rien... mais ils ne
+// sortaient pas du champ pour autant : a la telecommande ou au
+// clavier, on y restait coince. On les rend ici au deplacement.
+// Gauche et Droite restent au curseur.
+// =============================================================
+
+/// Permet de quitter un champ d'une ligne avec les fleches Haut / Bas.
+class ChampTele extends StatelessWidget {
+  final Widget child;
+  const ChampTele({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, e) {
+        final sens = switch (e.logicalKey) {
+          LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+          LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+          _ => null,
+        };
+        if (sens == null) return KeyEventResult.ignored;
+        if (e is! KeyUpEvent) {
+          FocusManager.instance.primaryFocus?.focusInDirection(sens);
+        }
+        return KeyEventResult.handled;
+      },
+      child: child,
+    );
+  }
+}
+
+// =============================================================
+// WIDGET : RetourTele
+// =============================================================
+// La fleche de retour est etroite et collee au bord gauche. "Bas"
+// cherche d'abord a la verticale exacte : il sautait par-dessus les
+// champs de saisie, dont le texte commence plus a droite, jusqu'au
+// premier bouton pleine largeur. On suit ici l'ordre de lecture.
+// =============================================================
+
+/// Depuis le bouton retour, Bas mene au premier element de la page.
+class RetourTele extends StatelessWidget {
+  final Widget child;
+  const RetourTele({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (_, e) {
+        if (e.logicalKey != LogicalKeyboardKey.arrowDown) {
+          return KeyEventResult.ignored;
+        }
+        if (e is! KeyUpEvent) FocusManager.instance.primaryFocus?.nextFocus();
+        return KeyEventResult.handled;
+      },
+      child: child,
+    );
+  }
+}

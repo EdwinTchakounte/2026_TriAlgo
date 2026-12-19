@@ -26,6 +26,7 @@ from .codes.routes import router as codes_router
 from .collective.routes import router as collective_router
 from .config import settings
 from .core.startup_checks import journaliser_controles_de_demarrage
+from .duels.routes import router as duels_router
 from .games.routes import router as games_router
 from .leaderboard.routes import router as leaderboard_router
 from .links.routes import router as links_router
@@ -58,8 +59,14 @@ async def _purger_une_fois() -> None:
             efface = await purger_fenetres_expirees(session)
         if efface:
             logger.info("rate-limit : %d compteurs expires purges", efface)
+
+        # Salles de duel abandonnees : elles ne servent qu'un soir.
+        from .duels.service import purger_salles_inactives
+
+        async with db_module.SessionLocal() as session:
+            await purger_salles_inactives(session)
     except Exception:  # noqa: BLE001
-        logger.warning("rate-limit : purge impossible", exc_info=True)
+        logger.warning("menage periodique impossible", exc_info=True)
 
 
 async def _menage_periodique() -> None:
@@ -156,6 +163,7 @@ def create_app() -> FastAPI:
     # Leaderboard + stats perso : /api/games/{gid}/leaderboard + /api/me/stats.
     # Note: ce router monte BOTH /api/me/stats ET /api/games/.../leaderboard,
     # donc on le prefixe a /api (pas /api/me) et chaque route inclut son chemin complet.
+    app.include_router(duels_router,            prefix="/api/duels", tags=["duels"])
     app.include_router(leaderboard_router,      prefix="/api",      tags=["leaderboard"])
 
     # ----- Pages de rebond des liens envoyes par courriel -----

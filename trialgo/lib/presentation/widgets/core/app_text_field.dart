@@ -28,6 +28,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/motion.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
@@ -201,7 +202,7 @@ class _AppTextFieldState extends State<AppTextField> {
               width: (_isFocused || hasError) ? 2 : 1,
             ),
           ),
-          child: TextField(
+          child: ChampTele(child: TextField(
             controller: widget.controller,
             focusNode: _focusNode,
             obscureText: _obscuredLocal,
@@ -251,7 +252,7 @@ class _AppTextFieldState extends State<AppTextField> {
               focusedErrorBorder: InputBorder.none,
               disabledBorder: InputBorder.none,
             ),
-          ),
+          )),
         ),
 
         // --- Message d'erreur ou helper sous le champ ---

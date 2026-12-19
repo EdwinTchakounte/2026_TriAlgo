@@ -169,7 +169,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
 
               // Version + marque.
               Text(
-                'MIXALGO · v1.0.5',
+                'MIXALGO · v1.1.0',
                 textAlign: TextAlign.center,
                 style: TTypography.labelSm(color: colors.textTertiary),
               ),
@@ -534,7 +534,7 @@ class _DialogueSuppressionState extends State<_DialogueSuppression> {
         children: [
           Text(tr('settings.delete_account_body')),
           const SizedBox(height: TSpacing.md),
-          TextField(
+          ChampTele(child: TextField(
             controller: _motDePasse,
             obscureText: true,
             autofocus: true,
@@ -545,7 +545,7 @@ class _DialogueSuppressionState extends State<_DialogueSuppression> {
               errorMaxLines: 3,
             ),
             onSubmitted: (_) => _supprimer(),
-          ),
+          )),
         ],
       ),
       actions: [
