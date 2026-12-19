@@ -6,6 +6,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trialgo/core/constants/game_constants.dart';
+import 'package:trialgo/core/constants/plan_niveaux.dart';
 import 'package:trialgo/data/services/profile_service.dart';
 import 'package:trialgo/data/services/streak_service.dart';
 import 'package:trialgo/domain/entities/game_entity.dart';
@@ -120,6 +121,8 @@ class AppProfileState {
   /// dernier regen). Retourne null si deja au plafond.
   DateTime? get nextStarAt {
     if (stars >= starsMax) return null;
+    final heure = general?['prochaine_etoile'] as String?;
+    if (heure != null) return DateTime.tryParse(heure);
     final last = starsLastRegen;
     if (last == null) return null;
     return last.add(const Duration(minutes: 5));
@@ -158,6 +161,8 @@ class AppProfileState {
   ///   - vies deja au max (pas d'ajout a venir)
   DateTime? get nextRefillAt {
     if (lives >= maxLives) return null;
+    final heure = gameStats?['prochaine_vie'] as String?;
+    if (heure != null) return DateTime.tryParse(heure);
     final last = livesLastRefill;
     if (last == null) return null;
     return last.add(const Duration(minutes: GameConstants.liveRefillMinutes));
@@ -166,36 +171,28 @@ class AppProfileState {
   // ---------------------------------------------------------------
   // PROGRESSION DANS LA DISTANCE COURANTE
   // ---------------------------------------------------------------
-  // La config de niveau (GameConstants.getLevelConfigForTables) nous
-  // donne (distance, tableIndex) pour le niveau courant. On en deduit :
-  //   - distance courante (1..5)
-  //   - tableIndex courant (0..nbTables-1)
-  //   - progression dans la distance en fraction (0..1)
-  //
-  // Quand progression atteint 1, on est au dernier niveau de la distance ;
-  // le prochain niveau bascule sur la distance suivante.
-  //
-  // Pour calculer, on a besoin de tablesPerDistance. Non accessible
-  // depuis AppProfileState (pas d'acces au LogicalNodesPool ici).
-  // Donc ce getter NECESSITE un parametre.
+  // Le plan du jeu (PlanNiveaux, deduit du graphe) donne pour le
+  // niveau courant sa distance et son rang dans cette distance.
+  // Le plan vit dans LogicalNodesPool, inaccessible d'ici : il est
+  // passe en parametre.
   // ---------------------------------------------------------------
 
-  /// Retourne un objet decrivant la progression dans la distance courante.
-  ///
-  /// [tablesPerDistance] : liste [nb_D1, nb_D2, nb_D3, nb_D4, nb_D5]
-  /// obtenue depuis le LogicalNodesPool (graphSyncService.logicalNodes).
-  LevelProgress progressFor(List<int> tablesPerDistance) {
-    final config = GameConstants.getLevelConfigForTables(level, tablesPerDistance);
-    final total = tablesPerDistance[config.distance - 1];
-    final current = config.tableIndex + 1; // convert 0-index -> 1-index
-
+  /// Progression dans la distance courante, d'apres le [plan] du jeu.
+  LevelProgress progressFor(PlanNiveaux plan) {
+    final config = plan.config(level);
     return LevelProgress(
       distance: config.distance,
-      currentInDistance: current,
-      totalInDistance: total,
+      currentInDistance: config.rang,
+      totalInDistance: config.rangMax,
       questions: config.questions,
       turnTimeSeconds: config.turnTimeSeconds,
       threshold: config.threshold,
+      maitre: config.maitre,
+      // Distance qui suit reellement dans CE jeu ; null = mode Maitre.
+      distanceSuivante: plan.niveaux
+          .map((c) => c.distance)
+          .where((d) => d > config.distance)
+          .firstOrNull,
     );
   }
 }
@@ -236,7 +233,15 @@ class LevelProgress {
     required this.questions,
     required this.turnTimeSeconds,
     required this.threshold,
+    this.maitre = false,
+    this.distanceSuivante,
   });
+
+  /// Vrai apres le dernier niveau : mode Maitre, sans fin.
+  final bool maitre;
+
+  /// Distance suivante du jeu, ou null si c'est le mode Maitre.
+  final int? distanceSuivante;
 
   /// Fraction 0..1 de la progression. Utile pour une progress bar.
   double get fraction {
@@ -413,21 +418,6 @@ class ProfileNotifier extends StateNotifier<AppProfileState> {
       state = state.copyWith(gameStats: _service.currentGameStats);
     }
     return ok;
-  }
-
-  // ---------------------------------------------------------------
-  // METHODE : loseLife
-  // ---------------------------------------------------------------
-  // Decremente -1 vie de maniere synchrone BDD + etat Riverpod.
-  // La home page (qui ecoute profileProvider) se met a jour
-  // automatiquement. Appele depuis la page de jeu a chaque perte.
-  // ---------------------------------------------------------------
-
-  /// Decremente de 1 la vie et retourne le nouveau total.
-  Future<int> loseLife() async {
-    final next = await _service.loseLife();
-    state = state.copyWith(gameStats: _service.currentGameStats);
-    return next;
   }
 
   // ---------------------------------------------------------------

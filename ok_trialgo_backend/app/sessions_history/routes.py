@@ -37,6 +37,7 @@ from ..games.models import Game
 from ..mail.models import EmailPreferences
 from ..mail.sender import send_session_summary
 from ..user_games.models import UserGame
+from ..user_games.refill import apply_refill
 from .models import UserSession
 from .schemas import (
     PaginatedSessions,
@@ -107,6 +108,14 @@ async def record_session(
     # Vies : on consomme 1 vie SEULEMENT si la partie a echoue
     # (perte d'une chance). Clamp >= 0.
     if not body.passed:
+        # Recharge due d'abord : la vie se retire du vrai compteur.
+        refill = apply_refill(
+            current_lives=ug.lives,
+            max_lives=ug.max_lives,
+            last_refill=ug.lives_last_refill,
+        )
+        ug.lives = refill.new_lives
+        ug.lives_last_refill = refill.new_last_refill
         # A vies pleines, l'horloge de recharge est volontairement
         # immobile (apply_refill ne la touche pas) : elle peut donc
         # dater de plusieurs heures. Sans cette remise a l'heure, la

@@ -793,6 +793,8 @@ class _TGameModePageState extends State<TGameModePage>
     final fgSecondary = colors.textSecondary;
     final fgTertiary = colors.textTertiary;
 
+    final hauteurCarte = MediaQuery.of(context).size.height * 0.42;
+
     return TvFocusable(
       onActivate: () => _selectMode(index),
       borderRadius: BorderRadius.circular(24),
@@ -815,7 +817,9 @@ class _TGameModePageState extends State<TGameModePage>
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                height: MediaQuery.of(context).size.height * 0.42,
+                // Jamais sous la hauteur du contenu : sur une TV (540
+                // points de haut) le bas de la carte etait coupe.
+                height: max(hauteurCarte, 224),
                 decoration: BoxDecoration(
                   // --- FOND DE LA CARTE (theme-aware) ---
                   gradient: isSelected
@@ -987,12 +991,13 @@ class _TGameModePageState extends State<TGameModePage>
                         ),
                       ),
 
-                      const SizedBox(height: 4),
-
                       // ===========================================
                       // COIN INFERIEUR : symbole + initiale inversee
                       // ===========================================
-                      Row(
+                      // Purement decoratif : retire quand la carte est
+                      // basse, plutot que coupe en deux.
+                      if (hauteurCarte >= 270) const SizedBox(height: 4),
+                      if (hauteurCarte >= 270) Row(
                         children: [
                           Icon(
                             icon,

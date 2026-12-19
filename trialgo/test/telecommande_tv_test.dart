@@ -74,4 +74,15 @@ void main() {
     await t.pumpAndSettle();
     expect(appuis, 1);
   });
+
+  test('les fleches deplacent le focus, web compris', () {
+    final fleches = kRaccourcisApplication.entries.where((e) =>
+        e.key is SingleActivator &&
+        !(e.key as SingleActivator).control &&
+        (e.key as SingleActivator).trigger == LogicalKeyboardKey.arrowDown);
+    // Une seule association : une cle en double laisserait le
+    // defilement du web l'emporter.
+    expect(fleches.length, 1);
+    expect(fleches.single.value, isA<DirectionalFocusIntent>());
+  });
 }

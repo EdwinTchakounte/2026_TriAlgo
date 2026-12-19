@@ -75,12 +75,7 @@ class THelpPage extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x33,
-                  TColors.primary.r.round(),
-                  TColors.primary.g.round(),
-                  TColors.primary.b.round(),
-                ),
+                color: TColors.primary.withValues(alpha: 0x33 / 255),
               ),
               child: const Icon(
                 Icons.help_outline_rounded,

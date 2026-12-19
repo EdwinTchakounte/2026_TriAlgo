@@ -11,6 +11,7 @@
 # variable plus tard, le param sera dans ExchangeIn.
 # =============================================================
 
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
@@ -22,6 +23,7 @@ from ..auth.deps import get_current_user
 from ..auth.models import User
 from ..db import get_db
 from ..user_games.models import UserGame
+from ..user_games.refill import apply_refill
 from .regen import apply_regen
 from .schemas import ExchangeIn, ExchangeOut, WalletOut
 
@@ -117,7 +119,7 @@ async def exchange_for_life(
         return ExchangeOut(
             success=False,
             reason="not_enough_stars",
-            message=f"Pas assez d'etoiles ({user.stars}/{EXCHANGE_COST})",
+            message=f"Pas assez d'étoiles ({user.stars}/{EXCHANGE_COST})",
             stars_after=user.stars,
         )
 
@@ -136,11 +138,27 @@ async def exchange_for_life(
             stars_after=user.stars,
         )
 
+    # Les vies rechargees par le temps d'abord : sans cela, un joueur
+    # payait 10 etoiles pour une vie que la recharge lui devait deja.
+    refill = apply_refill(
+        current_lives=ug.lives,
+        max_lives=ug.max_lives,
+        last_refill=ug.lives_last_refill,
+    )
+    if refill.lives_added > 0:
+        ug.lives = refill.new_lives
+        ug.lives_last_refill = refill.new_last_refill
+        # Commit et non flush : la sortie « vies au max » ci-dessous
+        # ne passe pas par le commit final.
+        await db.commit()
+        await db.refresh(user)
+        await db.refresh(ug)
+
     if ug.lives >= ug.max_lives:
         return ExchangeOut(
             success=False,
             reason="lives_already_max",
-            message=f"Vies deja au max ({ug.lives}/{ug.max_lives})",
+            message=f"Vies déjà au maximum ({ug.lives}/{ug.max_lives})",
             stars_after=user.stars,
             lives_after=ug.lives,
             max_lives_after=ug.max_lives,
@@ -148,6 +166,13 @@ async def exchange_for_life(
 
     # 5. Atomique : -10 etoiles, +1 vie. Le commit unique garantit
     # l'integrite (ou tout passe, ou rien).
+    #
+    # A portefeuille plein, l'horloge de regeneration est immobile et
+    # peut dater de plusieurs jours : sans remise a l'heure, la lecture
+    # suivante rendait aussitot les etoiles depensees, donc des vies
+    # gratuites a volonte.
+    if user.stars >= user.stars_max:
+        user.stars_last_regen = datetime.now(timezone.utc)
     user.stars -= EXCHANGE_COST
     ug.lives += 1
     await db.commit()

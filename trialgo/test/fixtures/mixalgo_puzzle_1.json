@@ -1,0 +1,1019 @@
+{
+"cards": [
+{
+"id": "c1",
+"label": "c1"
+},
+{
+"id": "c2",
+"label": "c2"
+},
+{
+"id": "c3",
+"label": "c3"
+},
+{
+"id": "c4",
+"label": "c4"
+},
+{
+"id": "c5",
+"label": "c5"
+},
+{
+"id": "c6",
+"label": "c6"
+},
+{
+"id": "c7",
+"label": "c7"
+},
+{
+"id": "c8",
+"label": "c8"
+},
+{
+"id": "c9",
+"label": "c9"
+},
+{
+"id": "c10",
+"label": "c10"
+},
+{
+"id": "c11",
+"label": "c11"
+},
+{
+"id": "c12",
+"label": "c12"
+},
+{
+"id": "c13",
+"label": "c13"
+},
+{
+"id": "c14",
+"label": "c14"
+},
+{
+"id": "c15",
+"label": "c15"
+},
+{
+"id": "c16",
+"label": "c16"
+},
+{
+"id": "c17",
+"label": "c17"
+},
+{
+"id": "c18",
+"label": "c18"
+},
+{
+"id": "c19",
+"label": "c19"
+},
+{
+"id": "c20",
+"label": "c20"
+},
+{
+"id": "c21",
+"label": "c21"
+},
+{
+"id": "c22",
+"label": "c22"
+},
+{
+"id": "c23",
+"label": "c23"
+},
+{
+"id": "c24",
+"label": "c24"
+},
+{
+"id": "c25",
+"label": "c25"
+},
+{
+"id": "c26",
+"label": "c26"
+},
+{
+"id": "c27",
+"label": "c27"
+},
+{
+"id": "c28",
+"label": "c28"
+},
+{
+"id": "c29",
+"label": "c29"
+},
+{
+"id": "c30",
+"label": "c30"
+},
+{
+"id": "c31",
+"label": "c31"
+},
+{
+"id": "c32",
+"label": "c32"
+},
+{
+"id": "c33",
+"label": "c33"
+},
+{
+"id": "c34",
+"label": "c34"
+},
+{
+"id": "c35",
+"label": "c35"
+},
+{
+"id": "c36",
+"label": "c36"
+},
+{
+"id": "c37",
+"label": "c37"
+},
+{
+"id": "c38",
+"label": "c38"
+},
+{
+"id": "c39",
+"label": "c39"
+},
+{
+"id": "c40",
+"label": "c40"
+},
+{
+"id": "c41",
+"label": "c41"
+},
+{
+"id": "c42",
+"label": "c42"
+},
+{
+"id": "c43",
+"label": "c43"
+},
+{
+"id": "c44",
+"label": "c44"
+},
+{
+"id": "c45",
+"label": "c45"
+},
+{
+"id": "c46",
+"label": "c46"
+},
+{
+"id": "c47",
+"label": "c47"
+},
+{
+"id": "c48",
+"label": "c48"
+},
+{
+"id": "c49",
+"label": "c49"
+},
+{
+"id": "c50",
+"label": "c50"
+},
+{
+"id": "c51",
+"label": "c51"
+},
+{
+"id": "c52",
+"label": "c52"
+},
+{
+"id": "c53",
+"label": "c53"
+},
+{
+"id": "c54",
+"label": "c54"
+},
+{
+"id": "c55",
+"label": "c55"
+},
+{
+"id": "c56",
+"label": "c56"
+},
+{
+"id": "c57",
+"label": "c57"
+},
+{
+"id": "c58",
+"label": "c58"
+},
+{
+"id": "c59",
+"label": "c59"
+},
+{
+"id": "c60",
+"label": "c60"
+},
+{
+"id": "c61",
+"label": "c61"
+},
+{
+"id": "c62",
+"label": "c62"
+},
+{
+"id": "c63",
+"label": "c63"
+},
+{
+"id": "c64",
+"label": "c64"
+},
+{
+"id": "c65",
+"label": "c65"
+},
+{
+"id": "c66",
+"label": "c66"
+},
+{
+"id": "c67",
+"label": "c67"
+},
+{
+"id": "c68",
+"label": "c68"
+},
+{
+"id": "c69",
+"label": "c69"
+},
+{
+"id": "c70",
+"label": "c70"
+},
+{
+"id": "c71",
+"label": "c71"
+},
+{
+"id": "c72",
+"label": "c72"
+},
+{
+"id": "c73",
+"label": "c73"
+},
+{
+"id": "c74",
+"label": "c74"
+},
+{
+"id": "c75",
+"label": "c75"
+},
+{
+"id": "c76",
+"label": "c76"
+},
+{
+"id": "c77",
+"label": "c77"
+},
+{
+"id": "c78",
+"label": "c78"
+},
+{
+"id": "c79",
+"label": "c79"
+},
+{
+"id": "c80",
+"label": "c80"
+},
+{
+"id": "c81",
+"label": "c81"
+},
+{
+"id": "c82",
+"label": "c82"
+},
+{
+"id": "c83",
+"label": "c83"
+},
+{
+"id": "c84",
+"label": "c84"
+},
+{
+"id": "c85",
+"label": "c85"
+},
+{
+"id": "c86",
+"label": "c86"
+},
+{
+"id": "c87",
+"label": "c87"
+},
+{
+"id": "c88",
+"label": "c88"
+},
+{
+"id": "c89",
+"label": "c89"
+},
+{
+"id": "c90",
+"label": "c90"
+},
+{
+"id": "c91",
+"label": "c91"
+},
+{
+"id": "c92",
+"label": "c92"
+},
+{
+"id": "c93",
+"label": "c93"
+},
+{
+"id": "c94",
+"label": "c94"
+},
+{
+"id": "c95",
+"label": "c95"
+},
+{
+"id": "c96",
+"label": "c96"
+},
+{
+"id": "c97",
+"label": "c97"
+},
+{
+"id": "c98",
+"label": "c98"
+},
+{
+"id": "c99",
+"label": "c99"
+},
+{
+"id": "c100",
+"label": "c100"
+},
+{
+"id": "c101",
+"label": "c101"
+},
+{
+"id": "c102",
+"label": "c102"
+},
+{
+"id": "c103",
+"label": "c103"
+},
+{
+"id": "c104",
+"label": "c104"
+},
+{
+"id": "c105",
+"label": "c105"
+},
+{
+"id": "c106",
+"label": "c106"
+},
+{
+"id": "c107",
+"label": "c107"
+}
+],
+"nodes": [
+{
+"id": "n1",
+"node_index": 1,
+"emettrice_id": "c85",
+"parent_node_id": null,
+"cable_id": "c84",
+"receptrice_id": "c17",
+"depth": 1
+},
+{
+"id": "n2",
+"node_index": 2,
+"emettrice_id": null,
+"parent_node_id": "n1",
+"cable_id": "c70",
+"receptrice_id": "c97",
+"depth": 2
+},
+{
+"id": "n3",
+"node_index": 3,
+"emettrice_id": null,
+"parent_node_id": "n2",
+"cable_id": "c87",
+"receptrice_id": "c6",
+"depth": 3
+},
+{
+"id": "n4",
+"node_index": 4,
+"emettrice_id": "c47",
+"parent_node_id": null,
+"cable_id": "c4",
+"receptrice_id": "c104",
+"depth": 1
+},
+{
+"id": "n5",
+"node_index": 5,
+"emettrice_id": "c60",
+"parent_node_id": null,
+"cable_id": "c77",
+"receptrice_id": "c38",
+"depth": 1
+},
+{
+"id": "n6",
+"node_index": 6,
+"emettrice_id": "c50",
+"parent_node_id": null,
+"cable_id": "c98",
+"receptrice_id": "c55",
+"depth": 1
+},
+{
+"id": "n7",
+"node_index": 7,
+"emettrice_id": "c72",
+"parent_node_id": null,
+"cable_id": "c78",
+"receptrice_id": "c39",
+"depth": 1
+},
+{
+"id": "n8",
+"node_index": 8,
+"emettrice_id": null,
+"parent_node_id": "n7",
+"cable_id": "c44",
+"receptrice_id": "c83",
+"depth": 2
+},
+{
+"id": "n9",
+"node_index": 9,
+"emettrice_id": null,
+"parent_node_id": "n5",
+"cable_id": "c13",
+"receptrice_id": "c103",
+"depth": 2
+},
+{
+"id": "n10",
+"node_index": 10,
+"emettrice_id": null,
+"parent_node_id": "n9",
+"cable_id": "c70",
+"receptrice_id": "c14",
+"depth": 3
+},
+{
+"id": "n11",
+"node_index": 11,
+"emettrice_id": "c47",
+"parent_node_id": null,
+"cable_id": "c67",
+"receptrice_id": "c25",
+"depth": 1
+},
+{
+"id": "n12",
+"node_index": 12,
+"emettrice_id": null,
+"parent_node_id": "n1",
+"cable_id": "c10",
+"receptrice_id": "c49",
+"depth": 2
+},
+{
+"id": "n13",
+"node_index": 13,
+"emettrice_id": null,
+"parent_node_id": "n1",
+"cable_id": "c12",
+"receptrice_id": "c92",
+"depth": 2
+},
+{
+"id": "n14",
+"node_index": 14,
+"emettrice_id": null,
+"parent_node_id": "n1",
+"cable_id": "c81",
+"receptrice_id": "c46",
+"depth": 2
+},
+{
+"id": "n15",
+"node_index": 15,
+"emettrice_id": "c16",
+"parent_node_id": null,
+"cable_id": "c56",
+"receptrice_id": "c69",
+"depth": 1
+},
+{
+"id": "n16",
+"node_index": 16,
+"emettrice_id": null,
+"parent_node_id": "n15",
+"cable_id": "c70",
+"receptrice_id": "c18",
+"depth": 2
+},
+{
+"id": "n17",
+"node_index": 17,
+"emettrice_id": null,
+"parent_node_id": "n16",
+"cable_id": "c17",
+"receptrice_id": "c1",
+"depth": 3
+},
+{
+"id": "n18",
+"node_index": 18,
+"emettrice_id": "c3",
+"parent_node_id": null,
+"cable_id": "c7",
+"receptrice_id": "c91",
+"depth": 1
+},
+{
+"id": "n19",
+"node_index": 19,
+"emettrice_id": "c3",
+"parent_node_id": null,
+"cable_id": "c7",
+"receptrice_id": "c58",
+"depth": 1
+},
+{
+"id": "n20",
+"node_index": 20,
+"emettrice_id": null,
+"parent_node_id": "n19",
+"cable_id": "c9",
+"receptrice_id": "c106",
+"depth": 2
+},
+{
+"id": "n21",
+"node_index": 21,
+"emettrice_id": null,
+"parent_node_id": "n20",
+"cable_id": "c69",
+"receptrice_id": "c96",
+"depth": 3
+},
+{
+"id": "n22",
+"node_index": 22,
+"emettrice_id": "c3",
+"parent_node_id": null,
+"cable_id": "c70",
+"receptrice_id": "c41",
+"depth": 1
+},
+{
+"id": "n23",
+"node_index": 23,
+"emettrice_id": "c54",
+"parent_node_id": null,
+"cable_id": "c40",
+"receptrice_id": "c15",
+"depth": 1
+},
+{
+"id": "n24",
+"node_index": 24,
+"emettrice_id": null,
+"parent_node_id": "n23",
+"cable_id": "c70",
+"receptrice_id": "c29",
+"depth": 2
+},
+{
+"id": "n25",
+"node_index": 25,
+"emettrice_id": null,
+"parent_node_id": "n24",
+"cable_id": "c71",
+"receptrice_id": "c74",
+"depth": 3
+},
+{
+"id": "n26",
+"node_index": 26,
+"emettrice_id": "c33",
+"parent_node_id": null,
+"cable_id": "c71",
+"receptrice_id": "c26",
+"depth": 1
+},
+{
+"id": "n27",
+"node_index": 27,
+"emettrice_id": "c2",
+"parent_node_id": null,
+"cable_id": "c24",
+"receptrice_id": "c59",
+"depth": 1
+},
+{
+"id": "n28",
+"node_index": 28,
+"emettrice_id": null,
+"parent_node_id": "n27",
+"cable_id": "c71",
+"receptrice_id": "c48",
+"depth": 2
+},
+{
+"id": "n29",
+"node_index": 29,
+"emettrice_id": "c65",
+"parent_node_id": null,
+"cable_id": "c71",
+"receptrice_id": "c63",
+"depth": 1
+},
+{
+"id": "n30",
+"node_index": 30,
+"emettrice_id": "c93",
+"parent_node_id": null,
+"cable_id": "c70",
+"receptrice_id": "c37",
+"depth": 1
+},
+{
+"id": "n31",
+"node_index": 31,
+"emettrice_id": null,
+"parent_node_id": "n30",
+"cable_id": "c7",
+"receptrice_id": "c75",
+"depth": 2
+},
+{
+"id": "n32",
+"node_index": 32,
+"emettrice_id": null,
+"parent_node_id": "n30",
+"cable_id": "c31",
+"receptrice_id": "c53",
+"depth": 2
+},
+{
+"id": "n33",
+"node_index": 33,
+"emettrice_id": "c51",
+"parent_node_id": null,
+"cable_id": "c84",
+"receptrice_id": "c23",
+"depth": 1
+},
+{
+"id": "n34",
+"node_index": 34,
+"emettrice_id": "c61",
+"parent_node_id": null,
+"cable_id": "c56",
+"receptrice_id": "c76",
+"depth": 1
+},
+{
+"id": "n35",
+"node_index": 35,
+"emettrice_id": null,
+"parent_node_id": "n34",
+"cable_id": "c13",
+"receptrice_id": "c73",
+"depth": 2
+},
+{
+"id": "n36",
+"node_index": 36,
+"emettrice_id": "c21",
+"parent_node_id": null,
+"cable_id": "c55",
+"receptrice_id": "c100",
+"depth": 1
+},
+{
+"id": "n37",
+"node_index": 37,
+"emettrice_id": "c21",
+"parent_node_id": null,
+"cable_id": "c70",
+"receptrice_id": "c57",
+"depth": 1
+},
+{
+"id": "n38",
+"node_index": 38,
+"emettrice_id": "c61",
+"parent_node_id": null,
+"cable_id": "c24",
+"receptrice_id": "c79",
+"depth": 1
+},
+{
+"id": "n39",
+"node_index": 39,
+"emettrice_id": "c84",
+"parent_node_id": null,
+"cable_id": "c20",
+"receptrice_id": "c31",
+"depth": 1
+},
+{
+"id": "n40",
+"node_index": 40,
+"emettrice_id": "c19",
+"parent_node_id": null,
+"cable_id": "c31",
+"receptrice_id": "c28",
+"depth": 1
+},
+{
+"id": "n41",
+"node_index": 41,
+"emettrice_id": "c7",
+"parent_node_id": null,
+"cable_id": "c31",
+"receptrice_id": "c102",
+"depth": 1
+},
+{
+"id": "n42",
+"node_index": 42,
+"emettrice_id": "c20",
+"parent_node_id": null,
+"cable_id": "c47",
+"receptrice_id": "c88",
+"depth": 1
+},
+{
+"id": "n43",
+"node_index": 43,
+"emettrice_id": "c20",
+"parent_node_id": null,
+"cable_id": "c47",
+"receptrice_id": "c101",
+"depth": 1
+},
+{
+"id": "n44",
+"node_index": 44,
+"emettrice_id": "c70",
+"parent_node_id": null,
+"cable_id": "c30",
+"receptrice_id": "c9",
+"depth": 1
+},
+{
+"id": "n45",
+"node_index": 45,
+"emettrice_id": null,
+"parent_node_id": "n44",
+"cable_id": "c38",
+"receptrice_id": "c99",
+"depth": 2
+},
+{
+"id": "n46",
+"node_index": 46,
+"emettrice_id": null,
+"parent_node_id": "n44",
+"cable_id": "c107",
+"receptrice_id": "c105",
+"depth": 2
+},
+{
+"id": "n47",
+"node_index": 47,
+"emettrice_id": null,
+"parent_node_id": "n44",
+"cable_id": "c31",
+"receptrice_id": "c8",
+"depth": 2
+},
+{
+"id": "n48",
+"node_index": 48,
+"emettrice_id": "c5",
+"parent_node_id": null,
+"cable_id": "c72",
+"receptrice_id": "c107",
+"depth": 1
+},
+{
+"id": "n49",
+"node_index": 49,
+"emettrice_id": null,
+"parent_node_id": "n48",
+"cable_id": "c71",
+"receptrice_id": "c52",
+"depth": 2
+},
+{
+"id": "n50",
+"node_index": 50,
+"emettrice_id": "c7",
+"parent_node_id": null,
+"cable_id": "c72",
+"receptrice_id": "c89",
+"depth": 1
+},
+{
+"id": "n51",
+"node_index": 51,
+"emettrice_id": "c80",
+"parent_node_id": null,
+"cable_id": "c107",
+"receptrice_id": "c90",
+"depth": 1
+},
+{
+"id": "n52",
+"node_index": 52,
+"emettrice_id": "c80",
+"parent_node_id": null,
+"cable_id": "c107",
+"receptrice_id": "c36",
+"depth": 1
+},
+{
+"id": "n53",
+"node_index": 53,
+"emettrice_id": "c80",
+"parent_node_id": null,
+"cable_id": "c17",
+"receptrice_id": "c94",
+"depth": 1
+},
+{
+"id": "n54",
+"node_index": 54,
+"emettrice_id": "c84",
+"parent_node_id": null,
+"cable_id": "c94",
+"receptrice_id": "c82",
+"depth": 1
+},
+{
+"id": "n55",
+"node_index": 55,
+"emettrice_id": "c56",
+"parent_node_id": null,
+"cable_id": "c36",
+"receptrice_id": "c86",
+"depth": 1
+},
+{
+"id": "n56",
+"node_index": 56,
+"emettrice_id": null,
+"parent_node_id": "n55",
+"cable_id": "c17",
+"receptrice_id": "c43",
+"depth": 2
+},
+{
+"id": "n57",
+"node_index": 57,
+"emettrice_id": "c70",
+"parent_node_id": null,
+"cable_id": "c4",
+"receptrice_id": "c22",
+"depth": 1
+},
+{
+"id": "n58",
+"node_index": 58,
+"emettrice_id": "c24",
+"parent_node_id": null,
+"cable_id": "c45",
+"receptrice_id": "c64",
+"depth": 1
+},
+{
+"id": "n59",
+"node_index": 59,
+"emettrice_id": null,
+"parent_node_id": "n58",
+"cable_id": "c27",
+"receptrice_id": "c62",
+"depth": 2
+},
+{
+"id": "n60",
+"node_index": 60,
+"emettrice_id": null,
+"parent_node_id": "n58",
+"cable_id": "c12",
+"receptrice_id": "c95",
+"depth": 2
+},
+{
+"id": "n61",
+"node_index": 61,
+"emettrice_id": "c24",
+"parent_node_id": null,
+"cable_id": "c107",
+"receptrice_id": "c11",
+"depth": 1
+},
+{
+"id": "n62",
+"node_index": 62,
+"emettrice_id": "c87",
+"parent_node_id": null,
+"cable_id": "c11",
+"receptrice_id": "c68",
+"depth": 1
+},
+{
+"id": "n63",
+"node_index": 63,
+"emettrice_id": "c87",
+"parent_node_id": null,
+"cable_id": "c11",
+"receptrice_id": "c35",
+"depth": 1
+},
+{
+"id": "n64",
+"node_index": 64,
+"emettrice_id": "c84",
+"parent_node_id": null,
+"cable_id": "c42",
+"receptrice_id": "c32",
+"depth": 1
+},
+{
+"id": "n65",
+"node_index": 65,
+"emettrice_id": null,
+"parent_node_id": "n64",
+"cable_id": "c107",
+"receptrice_id": "c34",
+"depth": 2
+}
+]
+}

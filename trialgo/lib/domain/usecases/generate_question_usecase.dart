@@ -29,7 +29,7 @@ import 'dart:math';
 
 // Imports des entites et repositories de la couche Domain.
 // Tous ces imports sont INTRA-COUCHE : aucune violation d'architecture.
-import 'package:trialgo/core/constants/game_constants.dart';
+import 'package:trialgo/core/constants/plan_niveaux.dart';
 import 'package:trialgo/domain/entities/card_entity.dart';
 import 'package:trialgo/domain/entities/game_question_entity.dart';
 import 'package:trialgo/domain/repositories/card_repository.dart';
@@ -111,13 +111,13 @@ class GenerateQuestionUseCase {
   }) async {
 
     // --- ETAPE 1 : Determiner les parametres du niveau ---
-    // GameConstants.getLevelConfig() retourne un LevelConfig
+    // PlanNiveaux.config() retourne un LevelConfig
     // contenant tous les parametres de ce niveau : distance,
     // configs disponibles, temps par tour, points de base, etc.
     //
     // Exemple pour level = 7 :
     //   distance = 2, configs = ['A', 'B'], turnTimeSeconds = 40
-    final levelConfig = GameConstants.getLevelConfig(level);
+    final levelConfig = PlanNiveaux.standard.config(level);
 
     // --- ETAPE 2 : Recuperer un trio aleatoire ---
     // On demande un trio de la distance correspondant au niveau.

@@ -54,9 +54,9 @@ import 'package:trialgo/domain/entities/session_entity.dart';
 import 'package:trialgo/presentation/providers/graph_provider.dart';
 import 'package:trialgo/presentation/providers/profile_provider.dart';
 import 'package:trialgo/presentation/widgets/core/app_badge.dart';
-import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/app_card.dart';
 import 'package:trialgo/presentation/widgets/core/loading_state.dart';
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/widgets/core/section_header.dart';
 import 'package:trialgo/presentation/widgets/lives_refill_timer.dart';
@@ -71,6 +71,7 @@ import 'package:trialgo/presentation/wireframes/t_profile_page.dart';
 import 'package:trialgo/presentation/wireframes/t_settings_page.dart';
 import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 import 'package:trialgo/domain/usecases/generate_logical_nodes_usecase.dart';
+import 'package:trialgo/presentation/wireframes/widgets/home/echange_etoiles.dart';
 import 'package:trialgo/presentation/wireframes/widgets/home/home_vitrine_cartes.dart';
 
 /// Home page refondue — hub principal du joueur.
@@ -168,18 +169,10 @@ class _THomePageState extends ConsumerState<THomePage>
       );
     }
 
-    // tablesPerDistance : compte de tables par distance, pour que
-    // progressFor calcule la position du niveau courant.
-    final tablesPerDistance = [
-      pool.numberOfTables(1),
-      pool.numberOfTables(2),
-      pool.numberOfTables(3),
-      pool.numberOfTables(4),
-      pool.numberOfTables(5),
-    ];
-    final progress = profile.progressFor(tablesPerDistance);
+    final progress = profile.progressFor(pool.plan);
 
     return PageScaffold(
+      largeurMax: kLargeurMaxPaysage,
       child: Stack(
         children: [
           // --- Layer 0 : motif de cartes E/C/R en fond ---
@@ -212,43 +205,119 @@ class _THomePageState extends ConsumerState<THomePage>
           // --- Layer 2 : mascotte flottante en background ---
           _buildBackgroundMascot(),
 
-          // --- Layer 3 : contenu scrollable ---
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(
-              horizontal: TSpacing.lg,
-              vertical: TSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(profile),
-                const SizedBox(height: TSpacing.xl),
-                _buildHeroCard(profile, progress),
-                const SizedBox(height: TSpacing.md),
-                _buildProgressBar(progress),
-                const SizedBox(height: TSpacing.xl),
-                // Les vraies cartes du jeu, en mouvement : une fusion
-                // qui change toute seule, puis le ruban du deck.
-                ..._buildVitrineCartes(pool),
-                const SizedBox(height: TSpacing.xl),
-                SectionHeader(title: TLocale.of(context)('home.discover')),
-                _buildDiscoverRow(profile),
-                const SizedBox(height: TSpacing.lg),
-                if (profile.lastSession != null) ...[
-                  SectionHeader(
-                    title: TLocale.of(context)('home.last_game_section'),
-                  ),
-                  _buildLastSessionCard(profile.lastSession!),
-                ],
-                const SizedBox(height: TSpacing.xl),
-              ],
-            ),
+          // --- Layer 3 : contenu ---
+          // Telephone : une colonne qui defile. TV et ordinateur : deux
+          // colonnes, tout tient a l'ecran sans avoir a defiler a la
+          // telecommande.
+          LayoutBuilder(
+            builder: (context, contraintes) => estEcranPaysage(contraintes)
+                ? _contenuPaysage(profile, progress, pool, contraintes)
+                : _contenuTelephone(profile, progress, pool),
           ),
         ],
       ),
     );
   }
+
+  // =============================================================
+  // MISE EN PAGE : TELEPHONE
+  // =============================================================
+  Widget _contenuTelephone(
+    AppProfileState profile,
+    LevelProgress progress,
+    LogicalNodesPool pool,
+  ) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: TSpacing.lg,
+        vertical: TSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildHeader(profile),
+          const SizedBox(height: TSpacing.xl),
+          _buildHeroCard(profile, progress),
+          const SizedBox(height: TSpacing.md),
+          _buildProgressBar(progress),
+          const SizedBox(height: TSpacing.xl),
+          // Les vraies cartes du jeu, en mouvement : une fusion
+          // qui change toute seule, puis le ruban du deck.
+          ..._buildVitrineCartes(pool),
+          const SizedBox(height: TSpacing.xl),
+          SectionHeader(title: TLocale.of(context)('home.discover')),
+          _buildDiscoverRow(profile),
+          const SizedBox(height: TSpacing.lg),
+          ..._derniereSession(profile),
+          const SizedBox(height: TSpacing.xl),
+        ],
+      ),
+    );
+  }
+
+  // =============================================================
+  // MISE EN PAGE : TV ET ORDINATEUR
+  // =============================================================
+  // Gauche : le joueur et son bouton JOUER. Droite : les cartes du jeu
+  // et les rubriques. Centre en hauteur, et defilable si l'ecran est
+  // trop bas.
+  // =============================================================
+  Widget _contenuPaysage(
+    AppProfileState profile,
+    LevelProgress progress,
+    LogicalNodesPool pool,
+    BoxConstraints contraintes,
+  ) {
+    return SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: contraintes.maxHeight),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(profile),
+                  const SizedBox(height: TSpacing.lg),
+                  _buildHeroCard(profile, progress),
+                  const SizedBox(height: TSpacing.md),
+                  _buildProgressBar(progress),
+                ],
+              ),
+            ),
+            const SizedBox(width: TSpacing.xl),
+            Expanded(
+              flex: 6,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ..._buildVitrineCartes(pool),
+                  const SizedBox(height: TSpacing.md),
+                  _buildDiscoverRow(profile),
+                  // La derniere partie seulement s'il reste de la place.
+                  if (contraintes.maxHeight >= 680) ...[
+                    const SizedBox(height: TSpacing.lg),
+                    ..._derniereSession(profile),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _derniereSession(AppProfileState profile) => [
+        if (profile.lastSession != null) ...[
+          SectionHeader(title: TLocale.of(context)('home.last_game_section')),
+          _buildLastSessionCard(profile.lastSession!),
+        ],
+      ];
 
   // =============================================================
   // WIDGET : les cartes du jeu en mouvement (voir home_vitrine_cartes)
@@ -439,21 +508,45 @@ class _THomePageState extends ConsumerState<THomePage>
                   // Vies : cliquable pour ouvrir le dialog d'echange
                   // si vies < max. Timer de refill sous les coeurs.
                   Expanded(
-                    child: InkWell(
-                      onTap: profile.lives < profile.maxLives
+                    child: TvFocusable(
+                      onActivate: profile.lives < profile.maxLives
                           ? () => _openExchangeDialog(context)
                           : null,
                       borderRadius: TRadius.smAll,
+                      child: InkWell(
+                      onTap: profile.lives < profile.maxLives
+                          ? () => _openExchangeDialog(context)
+                          : null,
+                      // Un seul arret pour la telecommande : TvFocusable.
+                      canRequestFocus: false,
+                      borderRadius: TRadius.smAll,
                       child: Column(
                         children: [
-                          _LivesInline(
-                            lives: profile.lives,
-                            maxLives: profile.maxLives,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _LivesInline(
+                                lives: profile.lives,
+                                maxLives: profile.maxLives,
+                              ),
+                              // Le « + » dit qu'on peut en racheter :
+                              // rien ne signalait que les coeurs se
+                              // touchaient.
+                              if (profile.lives < profile.maxLives) ...[
+                                const SizedBox(width: TSpacing.xs),
+                                const Icon(
+                                  Icons.add_circle_rounded,
+                                  size: 18,
+                                  color: TColors.primary,
+                                ),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: TSpacing.xxs),
                           const LivesRefillTimer(),
                         ],
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -471,10 +564,7 @@ class _THomePageState extends ConsumerState<THomePage>
   Future<void> _openExchangeDialog(BuildContext ctx) async {
     await ref.read(profileProvider.notifier).refreshStars();
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: ctx,
-      builder: (_) => const _StarsExchangeDialog(),
-    );
+    await ouvrirEchange(ctx);
   }
 
   Widget _buildVerticalDivider() {
@@ -582,7 +672,9 @@ class _THomePageState extends ConsumerState<THomePage>
                   style: TTypography.displaySm(color: Colors.white),
                 ),
                 AppBadge(
-                  text: 'D${progress.distance}',
+                  text: progress.maitre
+                      ? tr('levelmap.master_short')
+                      : 'D${progress.distance}',
                   solid: true,
                   tone: AppBadgeTone.neutral,
                 ),
@@ -717,20 +809,23 @@ class _THomePageState extends ConsumerState<THomePage>
     final tr = TLocale.of(context);
     final colors = TColors.of(context);
     final remaining = progress.remainingInDistance;
-    final nextDistance = progress.distance + 1;
+    final suivante = progress.distanceSuivante;
 
-    // Label explicite en fonction de l'etat, traduit.
-    // Format des templates : {n} remplace par remaining, {d} par nextDistance.
-    final String label;
-    if (remaining == 0) {
-      label = tr('home.next_is_distance').replaceAll('{d}', '$nextDistance');
-    } else if (remaining == 1) {
-      label = tr('home.remaining_one').replaceAll('{d}', '$nextDistance');
-    } else {
-      label = tr(
-        'home.remaining_many',
-      ).replaceAll('{n}', '$remaining').replaceAll('{d}', '$nextDistance');
-    }
+    // Trois phrases possibles, en deux versions : vers la distance
+    // suivante, ou vers le mode Maitre quand le jeu n'en a plus.
+    // (On annoncait « D4 » a un jeu qui s'arrete en D3.)
+    final cle = switch (remaining) {
+      0 => suivante == null ? 'home.next_is_master' : 'home.next_is_distance',
+      1 => suivante == null ? 'home.remaining_one_master' : 'home.remaining_one',
+      _ => suivante == null
+          ? 'home.remaining_many_master'
+          : 'home.remaining_many',
+    };
+    final label = progress.maitre
+        ? tr('home.master')
+        : tr(cle)
+            .replaceAll('{n}', '$remaining')
+            .replaceAll('{d}', '$suivante');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -754,7 +849,9 @@ class _THomePageState extends ConsumerState<THomePage>
               style: TTypography.labelMd(color: colors.textSecondary),
             ),
             Text(
-              '${progress.currentInDistance}/${progress.totalInDistance}',
+              progress.maitre
+                  ? ''
+                  : '${progress.currentInDistance}/${progress.totalInDistance}',
               style: TTypography.labelMd(color: colors.textTertiary),
             ),
           ],
@@ -1077,153 +1174,6 @@ class _StarsChipState extends State<_StarsChip> {
 // =============================================================
 // WIDGET : _StarsExchangeDialog
 // =============================================================
-// Dialog d'echange 10 etoiles -> 1 vie. Affiche le stock actuel
-// d'etoiles et l'etat des vies. Le CTA est desactive si pas assez
-// d'etoiles OU vies deja au max. Apres echange, la home page se
-// rafraichit automatiquement (Riverpod listener).
-// =============================================================
-
-const int _exchangeCost = 10;
-
-class _StarsExchangeDialog extends ConsumerStatefulWidget {
-  const _StarsExchangeDialog();
-
-  @override
-  ConsumerState<_StarsExchangeDialog> createState() =>
-      _StarsExchangeDialogState();
-}
-
-class _StarsExchangeDialogState extends ConsumerState<_StarsExchangeDialog> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _exchange() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final result = await ref
-        .read(profileProvider.notifier)
-        .exchangeStarsForLife(cost: _exchangeCost);
-    if (!mounted) return;
-    if (result == null) {
-      setState(() {
-        _busy = false;
-        _error = 'network';
-      });
-      return;
-    }
-    final success = result['success'] as bool? ?? false;
-    if (success) {
-      Navigator.of(context).pop();
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _error = (result['reason'] as String?) ?? 'unknown';
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(profileProvider);
-    final colors = TColors.of(context);
-    final tr = TLocale.of(context);
-    final canExchange =
-        profile.stars >= _exchangeCost && profile.lives < profile.maxLives;
-
-    return AlertDialog(
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-      ),
-      title: Row(
-        children: [
-          const Icon(
-            Icons.auto_awesome_rounded,
-            color: TColors.primary,
-            size: 22,
-          ),
-          const SizedBox(width: TSpacing.sm),
-          Expanded(
-            child: Text(
-              tr('home.exchange_title'),
-              style: TTypography.titleLg(color: colors.textPrimary),
-            ),
-          ),
-        ],
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            tr('home.exchange_ratio'),
-            style: TTypography.bodyMd(color: colors.textSecondary),
-          ),
-          const SizedBox(height: TSpacing.md),
-          Row(
-            children: [
-              const Icon(Icons.star_rounded, color: TColors.primary, size: 18),
-              const SizedBox(width: TSpacing.xs),
-              Text(
-                '${profile.stars}/${profile.starsMax}',
-                style: TTypography.numericMd(color: colors.textPrimary),
-              ),
-              const SizedBox(width: TSpacing.lg),
-              const Icon(
-                Icons.favorite_rounded,
-                color: TColors.error,
-                size: 18,
-              ),
-              const SizedBox(width: TSpacing.xs),
-              Text(
-                '${profile.lives}/${profile.maxLives}',
-                style: TTypography.numericMd(color: colors.textPrimary),
-              ),
-            ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: TSpacing.md),
-            Text(
-              _errorMessage(_error!, tr),
-              style: TTypography.bodySm(color: TColors.error),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        AppButton.ghost(
-          label: tr('home.exchange_cancel'),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        ),
-        AppButton.primary(
-          label: tr('home.exchange_cta'),
-          icon: Icons.check_rounded,
-          isLoading: _busy,
-          onPressed: canExchange && !_busy ? _exchange : null,
-        ),
-      ],
-    );
-  }
-
-  String _errorMessage(String reason, String Function(String) tr) {
-    switch (reason) {
-      case 'not_enough_stars':
-        return tr('home.exchange_err_stars');
-      case 'lives_already_max':
-        return tr('home.exchange_err_lives_max');
-      case 'no_game_selected':
-        return tr('home.exchange_err_no_game');
-      case 'network':
-        return tr('home.exchange_err_network');
-      default:
-        return tr('home.exchange_err_unknown');
-    }
-  }
-}
-
-// =============================================================
 // WIDGET : _DiscoverCard
 // =============================================================
 // Mini-carte de la section "Decouvre" : icone + titre + valeur.
@@ -1261,12 +1211,7 @@ class _DiscoverCard extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color.fromARGB(
-                0x26,
-                appliedColor.r.round(),
-                appliedColor.g.round(),
-                appliedColor.b.round(),
-              ),
+              color: appliedColor.withValues(alpha: 0x26 / 255),
             ),
             child: Icon(icon, color: appliedColor, size: 20),
           ),

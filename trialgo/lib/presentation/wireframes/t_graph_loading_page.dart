@@ -183,7 +183,11 @@ class _TGraphLoadingPageState extends ConsumerState<TGraphLoadingPage>
       // ---------------------------------------------------------
       final clesDejaJouees =
           await ref.read(playedNodesTrackerProvider).chargerClesJouees(gameId);
-      ref.read(generateQuestionProvider).seedPlayedKeys(clesDejaJouees);
+      // reset d'abord : les cles ne portent pas l'identifiant du jeu,
+      // celles du jeu precedent masqueraient des trios de celui-ci.
+      ref.read(generateQuestionProvider)
+        ..reset()
+        ..seedPlayedKeys(clesDejaJouees);
 
       // ---------------------------------------------------------
       // PRECHAUFFAGE DES VIGNETTES
@@ -397,12 +401,7 @@ class _TGraphLoadingPageState extends ConsumerState<TGraphLoadingPage>
               height: 90,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x33,
-                  TColors.error.r.round(),
-                  TColors.error.g.round(),
-                  TColors.error.b.round(),
-                ),
+                color: TColors.error.withValues(alpha: 0x33 / 255),
               ),
               child: const Icon(Icons.cloud_off_rounded,
                   color: TColors.error, size: 44),

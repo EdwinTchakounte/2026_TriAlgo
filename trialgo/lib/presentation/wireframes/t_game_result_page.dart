@@ -28,21 +28,23 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:trialgo/core/design_system/tokens/colors.dart';
 import 'package:trialgo/core/design_system/tokens/radius.dart';
 import 'package:trialgo/core/design_system/tokens/spacing.dart';
 import 'package:trialgo/core/design_system/tokens/typography.dart';
 import 'package:trialgo/presentation/widgets/core/app_button.dart';
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
-import 'package:trialgo/presentation/wireframes/t_game_page.dart';
 import 'package:trialgo/presentation/wireframes/t_home_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
+import 'package:trialgo/presentation/wireframes/widgets/home/echange_etoiles.dart';
 import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
 
 
 /// Ecran de resultat apres une partie (celebration theatrale).
-class TGameResultPage extends StatefulWidget {
+class TGameResultPage extends ConsumerStatefulWidget {
   final bool passed;
   final int level;
   final int score;
@@ -63,10 +65,10 @@ class TGameResultPage extends StatefulWidget {
   });
 
   @override
-  State<TGameResultPage> createState() => _TGameResultPageState();
+  ConsumerState<TGameResultPage> createState() => _TGameResultPageState();
 }
 
-class _TGameResultPageState extends State<TGameResultPage>
+class _TGameResultPageState extends ConsumerState<TGameResultPage>
     with TickerProviderStateMixin {
 
   /// Controller de la sequence principale (2800ms).
@@ -153,7 +155,14 @@ class _TGameResultPageState extends State<TGameResultPage>
         ? (widget.correctAnswers / widget.totalQuestions * 100).round()
         : 0;
 
+    // Grand ecran couche (TV, PC) : le bilan a gauche, les chiffres et
+    // les boutons a droite. En une colonne, « Reessayer » tombait sous
+    // le bord de l'ecran d'une television.
+    final taille = MediaQuery.sizeOf(context);
+    final paysage = taille.width >= 840 && taille.width > taille.height * 1.15;
+
     return PageScaffold(
+      largeurMax: paysage ? kLargeurMaxPaysage : kLargeurMaxContenu,
       // Pas de back : on force le choix entre continuer ou retour accueil.
       showBack: false,
       child: Stack(
@@ -181,15 +190,9 @@ class _TGameResultPageState extends State<TGameResultPage>
               final starsIn = _interval(t, 0.571, 0.714);   // 1600-2000ms
               final scoreIn = _interval(t, 0.714, 1.0);     // 2000-2800ms
 
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TSpacing.xxl,
-                  vertical: TSpacing.xxl,
-                ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: TSpacing.xl),
-
+              final bilan = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                     // --- Titre conditionnel ---
                     Opacity(
                       opacity: titleIn,
@@ -248,12 +251,7 @@ class _TGameResultPageState extends State<TGameResultPage>
                             vertical: TSpacing.md,
                           ),
                           decoration: BoxDecoration(
-                            color: Color.fromARGB(
-                              0x26,
-                              TColors.info.r.round(),
-                              TColors.info.g.round(),
-                              TColors.info.b.round(),
-                            ),
+                            color: TColors.info.withValues(alpha: 0x26 / 255),
                             borderRadius: TRadius.mdAll,
                           ),
                           child: Text(
@@ -262,8 +260,11 @@ class _TGameResultPageState extends State<TGameResultPage>
                           ),
                         ),
                       ),
-                    const SizedBox(height: TSpacing.xxl),
-
+                ],
+              );
+              final suite = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                     // --- Score anime count-up ---
                     Opacity(
                       opacity: scoreIn,
@@ -345,15 +346,17 @@ class _TGameResultPageState extends State<TGameResultPage>
                                 : Icons.replay_rounded,
                             fullWidth: true,
                             size: AppButtonSize.lg,
+                            autofocus: true,
                             onPressed: () {
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                  builder: (_) => TGamePage(
-                                    level: widget.passed
-                                        ? widget.level + 1
-                                        : widget.level,
-                                  ),
-                                ),
+                              // Verifie les vies, et ouvre l'echange
+                              // d'etoiles s'il n'en reste plus.
+                              lancerPartie(
+                                context,
+                                ref,
+                                widget.passed
+                                    ? widget.level + 1
+                                    : widget.level,
+                                remplacer: true,
                               );
                             },
                           ),
@@ -374,6 +377,33 @@ class _TGameResultPageState extends State<TGameResultPage>
                         ],
                       ),
                     ),
+                ],
+              );
+
+              if (paysage) {
+                return Center(
+                  child: SingleChildScrollView(
+                    child: Row(
+                      children: [
+                        Expanded(child: bilan),
+                        const SizedBox(width: TSpacing.xxl),
+                        Expanded(child: suite),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TSpacing.xxl,
+                  vertical: TSpacing.xxl,
+                ),
+                child: Column(
+                  children: [
+                    const SizedBox(height: TSpacing.xl),
+                    bilan,
+                    const SizedBox(height: TSpacing.xxl),
+                    suite,
                   ],
                 ),
               );
@@ -468,12 +498,7 @@ class _StatCard extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color.fromARGB(
-                0x26,
-                color.r.round(),
-                color.g.round(),
-                color.b.round(),
-              ),
+              color: color.withValues(alpha: 0x26 / 255),
             ),
             child: Icon(icon, color: color, size: 18),
           ),

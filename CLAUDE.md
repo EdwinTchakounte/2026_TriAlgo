@@ -672,7 +672,7 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   `/srv/vitrine/jouer/`). Sous `mixalgo.com` et non sur un sous-domaine : l'API
   (`CORS_ALLOWED_ORIGINS`) et le bucket acceptent déjà cette origine.
 - Construction : `cd trialgo && flutter build web --release -t lib/main_wireframe.dart
-  --base-href /jouer/ --dart-define=API_BASE_URL=https://api.mixalgo.com`, puis
+  --base-href /jouer/ --no-web-resources-cdn --dart-define=API_BASE_URL=https://api.mixalgo.com`, puis
   `rsync -a --delete build/web/ <serveur>:/srv/vitrine/jouer/`. Le `--base-href` est
   obligatoire : sans lui, l'app cherche ses fichiers à la racine de la vitrine.
 - **Sur le web, le jeu suit le compte, pas l'appareil** (décision Algomaat, option 3) :
@@ -745,6 +745,34 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   (sinon le studio, Flutter web, ne peut pas afficher ces images).
 - `flutter pub get` peut rester bloqué sans réseau : `flutter pub get --offline` puis
   `flutter build web --no-pub ...`.
+
+### Niveaux, variété des cartes, vies (décembre 2026, version 1.0.3)
+
+- **Constat du client** : « les mêmes cartes reviennent ». Mesuré sur le jeu de production :
+  une partie ne piochait que dans une table, soit cinq trios en D3 pour douze questions.
+  `GenerateGameQuestionUseCase._choisirTrio` choisit désormais parmi tous les trios de la
+  distance en pénalisant ce qui a déjà été vu. Verrouillé par `test/variete_et_niveaux_test.dart`
+  sur la structure réelle du jeu (`test/fixtures/mixalgo_puzzle_1.json`).
+- **Plan de niveaux** (`core/constants/plan_niveaux.dart`) : calculé depuis le contenu du jeu.
+  Ne jamais réécrire un numéro de niveau en dur : `MixAlgo Puzzle 1` donne 15 niveaux puis
+  le mode Maître, un autre jeu en donnera d'autres.
+- **Une partie perdue = une vie, rien d'autre.** L'écran en retirait en cours de partie et
+  arrêtait le jeu à zéro alors que le serveur n'en décomptait qu'une à la fin : avec une vie
+  restante, deux erreurs faisaient perdre le niveau. L'en-tête montre à la place les erreurs
+  commises / permises.
+- **Lancer une partie passe par `lancerPartie()`** (`widgets/home/echange_etoiles.dart`), jamais
+  par un `push` direct de `TGamePage` : à zéro vie elle relit le serveur puis ouvre l'échange.
+  Avant, un bandeau conseillait d'« échanger des étoiles » sans en donner le moyen.
+- Serveur : la recharge due est appliquée **avant** de décompter une défaite et avant un échange ;
+  l'horloge des étoiles repart quand on dépense depuis un portefeuille plein (sinon les étoiles
+  dépensées revenaient aussitôt). L'échange renvoie `stars_after`, et non `stars`.
+- Comptes à rebours : ils suivent `seconds_to_next_life` / `_star`, pas l'horloge de l'appareil.
+- **Flèches sur le web** : Flutter les réserve au défilement ; `kRaccourcisApplication`
+  (`tv_focusable.dart`, branché sur `MaterialApp.shortcuts`) leur rend le déplacement du focus.
+- **Jamais `couleur.r.round()`** : depuis Flutter 3.27 les composantes vont de 0 à 1, le résultat
+  est noir. Utiliser `couleur.withValues(alpha: ...)`.
+- **Build web : ajouter `--no-web-resources-cdn`**. Sans lui, CanvasKit vient de `gstatic.com` et
+  un réseau qui le filtre laisse l'écran vide, sans message.
 
 ## 8. Points ouverts
 

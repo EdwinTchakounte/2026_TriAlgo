@@ -26,13 +26,14 @@
 // ------------------------
 // Pour chaque distance Dk, on organise les trios en MaxTrios(Dk)
 // tables. Chaque table contient 1 trio par chaine existante dans
-// le graphe. Ainsi, pendant une partie, tous les trios peuvent
-// etre piochés dans UNE SEULE table, garantissant qu'aucun trio
-// de la meme chaine ne soit presente deux fois dans la meme partie.
+// le graphe. Ce rangement sert a compter les chaines et a verifier
+// la combinatoire ; le choix des questions est fait par
+// GenerateGameQuestionUseCase sur l'ensemble des trios.
 //
 // REFERENCE : Discussion architecture graphe, avril 2026
 // =============================================================
 
+import 'package:trialgo/core/constants/plan_niveaux.dart';
 import 'package:trialgo/domain/entities/graph_node_entity.dart';
 import 'package:trialgo/domain/entities/logical_node_entity.dart';
 import 'package:trialgo/domain/usecases/build_graph_usecase.dart';
@@ -47,9 +48,10 @@ import 'package:trialgo/data/services/graph_sync_service.dart';
 ///   - `tablesD4` : 27 tables
 ///   - `tablesD5` : 44 tables
 ///
-/// Une partie pioche UNIQUEMENT dans une seule table, ce qui garantit
-/// qu'aucun trio de la meme chaine ne se retrouve deux fois dans la
-/// meme partie.
+/// Les tables ne servent plus a decouper les niveaux (voir
+/// PlanNiveaux) : une partie pioche dans tous les trios de la
+/// distance, et c'est GenerateGameQuestionUseCase qui ecarte les
+/// chaines et les cartes deja vues.
 class LogicalNodesPool {
 
   /// Tables de noeuds logiques de distance 1.
@@ -217,6 +219,30 @@ class LogicalNodesPool {
 
   /// Nombre de tables disponibles pour une distance.
   int numberOfTables(int distance) => tablesForDistance(distance).length;
+
+  // =============================================================
+  // TRIOS A PLAT ET PLAN DES NIVEAUX
+  // =============================================================
+
+  final Map<int, List<LogicalNodeEntity>> _triosParDistance = {};
+
+  /// Tous les trios d'une distance, toutes tables confondues.
+  List<LogicalNodeEntity> trios(int distance) =>
+      _triosParDistance[distance] ??= [
+        for (final table in tablesForDistance(distance)) ...table,
+      ];
+
+  /// La suite des niveaux de CE jeu, deduite de son contenu.
+  ///
+  /// La premiere table contient un trio par chaine : sa longueur est
+  /// le nombre de chaines de la distance.
+  late final PlanNiveaux plan = PlanNiveaux(
+    chaines: [
+      for (var k = 1; k <= 5; k++)
+        tablesForDistance(k).isEmpty ? 0 : tablesForDistance(k).first.length,
+    ],
+    trios: [for (var k = 1; k <= 5; k++) trios(k).length],
+  );
 }
 
 
@@ -485,6 +511,7 @@ class GenerateLogicalNodesUseCase {
           cardB: cardB,
           cardC: cardC,
           sourceNodes: chain,
+          roles: [elem1.role, elem2.role, rkElement.role],
         ));
       }
     }
@@ -506,4 +533,7 @@ class _ChainElement {
   final String label;  // Label lisible (E1, C1, R1, etc.)
 
   const _ChainElement({required this.card, required this.label});
+
+  /// Role reel : 0 emettrice, 1 cable, 2 receptrice.
+  int get role => switch (label[0]) { 'E' => 0, 'C' => 1, _ => 2 };
 }

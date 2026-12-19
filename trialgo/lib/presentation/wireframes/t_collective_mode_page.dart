@@ -297,12 +297,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
               height: 96,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x33,
-                  TColors.success.r.round(),
-                  TColors.success.g.round(),
-                  TColors.success.b.round(),
-                ),
+                color: TColors.success.withValues(alpha: 0x33 / 255),
                 boxShadow: TElevation.glowSuccess,
               ),
               child: const Icon(
@@ -689,9 +684,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x33, tone.r.round(), tone.g.round(), tone.b.round(),
-                ),
+                color: tone.withValues(alpha: 0x33 / 255),
                 boxShadow: [
                   BoxShadow(
                     color: tone.withValues(alpha: 0.4),
@@ -795,9 +788,7 @@ class _TCollectiveModePageState extends ConsumerState<TCollectiveModePage> {
               height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x33, tone.r.round(), tone.g.round(), tone.b.round(),
-                ),
+                color: tone.withValues(alpha: 0x33 / 255),
               ),
               child: Icon(
                 r.valid ? Icons.check_rounded : Icons.close_rounded,
@@ -851,12 +842,7 @@ class _ScoreBadge extends StatelessWidget {
         vertical: TSpacing.xxs,
       ),
       decoration: BoxDecoration(
-        color: Color.fromARGB(
-          0x33,
-          TColors.success.r.round(),
-          TColors.success.g.round(),
-          TColors.success.b.round(),
-        ),
+        color: TColors.success.withValues(alpha: 0x33 / 255),
         borderRadius: const BorderRadius.all(Radius.circular(TRadius.full)),
         border: Border.all(
           color: TColors.success.withValues(alpha: 0.5),

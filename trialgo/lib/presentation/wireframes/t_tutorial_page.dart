@@ -309,12 +309,7 @@ class _TTutorialPageState extends ConsumerState<TTutorialPage>
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Color.fromARGB(
-              0x33,
-              color.r.round(),
-              color.g.round(),
-              color.b.round(),
-            ),
+            color: color.withValues(alpha: 0x33 / 255),
             border: Border.all(color: color, width: 2),
           ),
           alignment: Alignment.center,

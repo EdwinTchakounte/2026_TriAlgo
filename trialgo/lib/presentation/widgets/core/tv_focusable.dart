@@ -54,6 +54,25 @@ const Map<ShortcutActivator, Intent> kRaccourcisActivation = {
   SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
 };
 
+/// Raccourcis de toute l'application (MaterialApp.shortcuts).
+///
+/// Sur le WEB, Flutter reserve les fleches au defilement : dans le
+/// navigateur d'une television ou au clavier d'un PC, on ne passait
+/// jamais d'un bouton a l'autre. On leur rend le deplacement du focus,
+/// comme sur Android. La page suit d'elle-meme l'element choisi.
+final Map<ShortcutActivator, Intent> kRaccourcisApplication = {
+  ...WidgetsApp.defaultShortcuts,
+  const SingleActivator(LogicalKeyboardKey.arrowUp):
+      const DirectionalFocusIntent(TraversalDirection.up),
+  const SingleActivator(LogicalKeyboardKey.arrowDown):
+      const DirectionalFocusIntent(TraversalDirection.down),
+  const SingleActivator(LogicalKeyboardKey.arrowLeft):
+      const DirectionalFocusIntent(TraversalDirection.left),
+  const SingleActivator(LogicalKeyboardKey.arrowRight):
+      const DirectionalFocusIntent(TraversalDirection.right),
+  const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
+};
+
 class TvFocusable extends StatefulWidget {
   /// La zone a rendre focusable (garde ses propres gestes).
   final Widget child;

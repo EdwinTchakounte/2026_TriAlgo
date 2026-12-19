@@ -195,30 +195,24 @@ MaxTrios(D_k) = C(2k, 2) - 1
 | D4 | 28 | -1 | **27** |
 | D5 | 45 | -1 | **44** |
 
-### 4.3 Regle de distribution dans les parties
+### 4.3 Regle de choix des trios dans une partie
 
-Pour eviter que le joueur voie deux trios issus de la meme chaine pendant la
-**meme partie**, les trios sont ranges dans des **tableaux** :
+> Ancienne regle (abandonnee en decembre 2026) : « une partie pioche dans une
+> seule table ». Une table ne contient qu'UN trio par chaine : avec 5 chaines en
+> D3, des parties de 12 questions tournaient sur 5 trios.
 
-```
-Pour une distance D_k :
-  - Nombre de tables = MaxTrios(D_k)
-  - Chaque table contient 1 trio par chaine
-  - Une partie pioche tous ses trios dans UNE SEULE table
-```
+Une partie pioche dans **tous** les trios de sa distance. Chaque candidat recoit
+une penalite, le plus faible l'emporte (un peu de hasard departage) :
 
-Pour D2 (5 possibilites par paire) :
-```
-Table D2_1 : 1er trio de chaque paire  ex: {E1,R1,R2}, {E2,R2,R18}, ...
-Table D2_2 : 2eme trio de chaque paire  ex: {E1,C1,R2}, {E2,C2,R18}, ...
-Table D2_3 : 3eme trio de chaque paire
-Table D2_4 : 4eme trio de chaque paire
-Table D2_5 : 5eme trio de chaque paire
-```
+| Critere | Penalite |
+|---|---|
+| trio deja pose dans la partie | +15 par fois |
+| carte deja vue dans la partie | +4 par carte |
+| chaine deja utilisee dans la partie | +3 |
+| trio deja joue lors des parties precedentes | 0 a +2 |
 
-Une partie pioche dans **une seule table**. La table suivante est utilisee a la
-partie suivante. Le joueur ne voit jamais deux trios de la meme paire dans la
-meme partie.
+Les distracteurs privilegient eux aussi les cartes les moins montrees.
+Code : `GenerateGameQuestionUseCase._choisirTrio`.
 
 ### 4.4 Choix des distracteurs
 
@@ -688,16 +682,17 @@ INSTANT T5 : apres 10 sessions completes
 
 ### 8.1 Ordre de progression
 
+Le parcours depend du **contenu du jeu** (`PlanNiveaux`) : plus une distance a de
+chaines, plus elle a de niveaux (8 au maximum). Une distance absente du jeu n'a
+aucun niveau. Au-dela du dernier niveau commence le mode **Maitre**.
+
+Exemple, « MixAlgo Puzzle 1 » (65 noeuds) :
+
 ```
-Niveau 1  → Distance 1 (partie 1)
-Niveau 2  → Distance 1 (partie 2)
-...
-Niveau 6  → Distance 1 (partie 6, derniere)
-Niveau 7  → Distance 2 (partie 1 avec Table D2_1)
-...
-Niveau 11 → Distance 2 (partie 5 avec Table D2_5)
-Niveau 12 → Distance 3 (partie 1 avec Table D3_1)
-...
+Niveaux  1 a  7 → Distance 1
+Niveaux  8 a 12 → Distance 2
+Niveaux 13 a 15 → Distance 3
+Niveau  16 et + → Maitre (toutes distances melangees)
 ```
 
 Chaque niveau = 1 partie = N questions.
@@ -748,15 +743,23 @@ score_question = basePoints × distanceMultiplier × timeBonus + streakBonus
 
 ### 9.2 Parametres par niveau
 
-| Niveau | Distance | Configs | Qst | Seuil | Temps | Points base |
+Deux paliers par distance : le second est plus dur que le premier.
+
+| Distance | Palier | Configs | Qst | Seuil | Temps | Points base |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 1-3 | D1 | A | 8 | 6/8 | 30s | 10 |
-| 4-6 | D1 | A+B | 10 | 7/10 | 35s | 15 |
-| 7-10 | D2 | A+B | 10 | 7/10 | 40s | 20 |
-| 11-14 | D2 | B | 10 | 7/10 | 45s | 25 |
-| 15-18 | D3 | B+C | 12 | 8/12 | 50s | 35 |
-| 19-22 | D3 | C | 12 | 9/12 | 55s | 50 |
-| 23+ | D3 | A+B+C | 15 | 11/15 | 45s | 75 |
+| D1 | 1 | A | 8 | 6/8 | 30s | 10 |
+| D1 | 2 | A+B | 10 | 7/10 | 35s | 15 |
+| D2 | 1 | A+B | 10 | 7/10 | 40s | 20 |
+| D2 | 2 | B | 10 | 7/10 | 45s | 25 |
+| D3 | 1 | B+C | 12 | 8/12 | 50s | 35 |
+| D3 | 2 | C | 12 | 9/12 | 55s | 50 |
+| D4 | 1 | B+C | 12 | 9/12 | 55s | 60 |
+| D4 | 2 | C | 12 | 9/12 | 55s | 65 |
+| D5 | 1 | B+C | 15 | 11/15 | 55s | 75 |
+| D5 | 2 | C | 15 | 11/15 | 55s | 90 |
+
+Un niveau qui manque de chaines est complete par des questions de la distance
+inferieure. Source unique : `lib/core/constants/plan_niveaux.dart`.
 
 ### 9.3 Multiplicateurs
 
@@ -774,9 +777,9 @@ score_question = basePoints × distanceMultiplier × timeBonus + streakBonus
 
 ```
 Max  : 5
-Perte : selon livesPerWrong (3 au debut, 2 niveau 7+, 1 niveau 15+)
-Recharge : +1 toutes les 30 min (cron Supabase)
-Achat : possible avec les points (100 pts = 1 vie)
+Perte : 1 par partie PERDUE, decidee par le serveur ; aucune en cours de partie
+Recharge : +1 toutes les 30 min, calculee par le serveur a chaque lecture
+Achat : 10 etoiles = 1 vie (1 etoile toutes les 5 min)
 ```
 
 ### 9.5 Progression de niveau
@@ -1005,7 +1008,7 @@ Possibilites futures :
 | Memoire occupee (hors images) | ~160 KB |
 | Requetes pendant la partie | 0 |
 | Vies max | 5 |
-| Cout vie en points | 100 |
+| Cout d'une vie | 10 etoiles |
 | Max changements de device | 3 |
 | Nombre de distances supportees | 5 (D1-D5) |
 | Nombre de configurations | 3 (A, B, C) |

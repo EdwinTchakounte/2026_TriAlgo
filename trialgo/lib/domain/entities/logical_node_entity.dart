@@ -125,6 +125,22 @@ class LogicalNodeEntity {
   final List<GraphNodeEntity> sourceNodes;
 
   // =============================================================
+  // CHAMP : roles
+  // =============================================================
+  // Role REEL de cardA, cardB et cardC dans la chaine :
+  //   0 emettrice, 1 cable, 2 receptrice.
+  //
+  // En D1 c'est toujours [0, 1, 2]. A partir de D2, un trio pioche
+  // ses cartes n'importe ou dans la chaine : {C1, C2, R2} montre deux
+  // cables. Les etiqueter d'apres leur place a l'ecran appellerait
+  // « emettrice » un cable, et enverrait le joueur chercher la
+  // mauvaise sorte de carte.
+  // =============================================================
+
+  /// Role reel de chaque carte : 0 emettrice, 1 cable, 2 receptrice.
+  final List<int> roles;
+
+  // =============================================================
   // CONSTRUCTEUR
   // =============================================================
 
@@ -136,6 +152,7 @@ class LogicalNodeEntity {
     required this.cardB,
     required this.cardC,
     required this.sourceNodes,
+    this.roles = const [0, 1, 2],
   });
 
   // =============================================================

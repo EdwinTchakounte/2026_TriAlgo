@@ -127,6 +127,8 @@ class AppBadge extends StatelessWidget {
     };
 
     if (solid) {
+      // Le gris neutre s'inverse avec le theme : son texte aussi.
+      if (tone == AppBadgeTone.neutral) return (fullColor, colors.bgBase);
       // Fond sature + texte blanc pour contraste.
       return (fullColor, colors.textOnBrand);
     } else {
@@ -135,7 +137,7 @@ class AppBadge extends StatelessWidget {
       // withValues en expression const, mais on n'a pas besoin de const
       // ici car le build est deja dynamique.
       return (
-        Color.fromARGB(0x26, fullColor.r.round(), fullColor.g.round(), fullColor.b.round()),
+        fullColor.withValues(alpha: 0x26 / 255),
         fullColor,
       );
     }

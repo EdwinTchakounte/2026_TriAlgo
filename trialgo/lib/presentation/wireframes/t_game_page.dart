@@ -32,6 +32,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:trialgo/core/constants/game_constants.dart';
+import 'package:trialgo/core/constants/plan_niveaux.dart';
 import 'package:trialgo/core/design_system/tokens/brand.dart';
 import 'package:trialgo/data/services/audio_service.dart';
 import 'package:trialgo/domain/entities/graph_card_entity.dart';
@@ -45,6 +46,7 @@ import 'package:trialgo/presentation/wireframes/widgets/game/carte_mixalgo.dart'
 import 'package:trialgo/presentation/wireframes/widgets/game/game_card_widgets.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/game_painters.dart';
 import 'package:trialgo/presentation/wireframes/widgets/game/panneau_jeu.dart';
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 
 // =============================================================
@@ -75,7 +77,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
   //   - _questionNumber : question actuelle (1-based)
   //   - _totalQuestions : nombre total de questions dans le niveau
   //   - _score : score cumule du joueur
-  //   - _lives : vies restantes (perd 1 vie toutes les 2 erreurs)
+  //   - _lives : vies du compte (une partie perdue en coute une)
   //   - _correctAnswers / _wrongAnswers : compteurs de reponses
   //   - _streak / _maxStreak : serie de bonnes reponses consecutives
   //   - _remainingSeconds : temps restant pour la question courante
@@ -86,7 +88,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
   int _questionNumber = 1;
   // Nombre total de questions pour ce niveau. Initialise dans
-  // initState() depuis GameConstants.getLevelConfig(widget.level).
+  // initState() depuis le plan du jeu (PlanNiveaux).
   late int _totalQuestions;
   int _score = 0;
 
@@ -97,9 +99,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
   Timer? _elapsedTimer;
 
   /// Vies restantes pendant la partie. Initialise dans initState()
-  /// depuis profile.lives (source unique, persistee en BDD). Chaque
-  /// perte est aussi persistee immediatement via loseLife(), donc la
-  /// home page reflete l'etat en temps reel. Plus de hardcode a 3.
+  /// depuis profile.lives (source unique, persistee en BDD). Ne bouge
+  /// pas pendant la partie : seule une partie PERDUE en coute une.
   late int _lives;
   int _correctAnswers = 0;
   int _wrongAnswers = 0;
@@ -131,6 +132,17 @@ class _TGamePageState extends ConsumerState<TGamePage>
   /// Place de la carte a trouver dans E + C = R (0, 1 ou 2). Voir
   /// GameQuestion.placeMasquee.
   int _placeMasquee = 2;
+
+  /// Roles reels des trois cartes du trio (0 emettrice, 1 cable,
+  /// 2 receptrice). A partir de D2 ils different de la place.
+  List<int> _roles = const [0, 1, 2];
+
+  /// Role de la carte a trouver : titre et couleur de la main.
+  int get _roleMasque => _roles[_placeMasquee];
+
+  /// Distance de la question en cours.
+  int get _distanceQuestion => _levelConfig.distances[
+      (_questionNumber - 1).clamp(0, _levelConfig.questions - 1)];
 
   // =============================================================
   // DONNEES DE LA QUESTION COURANTE
@@ -263,9 +275,11 @@ class _TGamePageState extends ConsumerState<TGamePage>
     ]).animate(_shakeController);
 
     // Parametres du niveau : distance, configs autorisees, nombre de
-    // questions, seuil de reussite, points de base, vies par erreur et
+    // questions, seuil de reussite, points de base et
     // temps par tour. Tout vient d'ici, plus rien n'est ecrit en dur.
     _levelConfig = _construireConfigDuNiveau();
+    // Oublie les cartes de la partie precedente.
+    ref.read(generateQuestionProvider).nouvellePartie();
     _totalQuestions = _levelConfig.questions;
     _remainingSeconds = _levelConfig.turnTimeSeconds;
 
@@ -566,7 +580,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
   ///
   /// Le flow :
   /// 1. Determine les parametres du niveau (distance + configs)
-  ///    via GameConstants.getLevelConfig(level).
+  ///    via PlanNiveaux.
   /// 2. Appelle GenerateGameQuestionUseCase qui :
   ///    - Tire un noeud logique non joue (D1, D2 ou D3)
   ///    - Applique la config (A, B ou C) pour masquer une carte
@@ -583,12 +597,11 @@ class _TGamePageState extends ConsumerState<TGamePage>
     final levelConfig = _levelConfig;
 
     // --- Generer la question via le usecase ---
-    // Pioche dans la table specifique (distance + tableIndex) pour
-    // garantir qu'aucun trio de la meme chaine n'apparait deux fois
-    // dans la meme partie.
+    // La distance est celle de CETTE question : une partie D3 peut
+    // etre completee par des questions D2 (voir PlanNiveaux). Le
+    // usecase ecarte les chaines et les cartes deja vues.
     final question = ref.read(generateQuestionProvider).call(
-          distance: levelConfig.distance,
-          tableIndex: levelConfig.tableIndex,
+          distance: _distanceQuestion,
           availableConfigs: levelConfig.configs,
           distractorCount: 5,
         );
@@ -612,6 +625,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
     _currentCable = _cardToMap(trio[1]);
     _currentReceptrice = _cardToMap(trio[2]);
     _placeMasquee = question.placeMasquee;
+    _roles = question.roles;
     _correctCardId = question.correctCardId;
     _validAnswerIds = question.validAnswerIds;
 
@@ -647,7 +661,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => TGameResultPage(
-          passed: _correctAnswers >= 4,
+          passed: _correctAnswers >= _levelConfig.threshold,
           level: widget.level,
           score: _score,
           correctAnswers: _correctAnswers,
@@ -701,7 +715,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
   // METHODE : _construireConfigDuNiveau
   // =============================================================
   // Traduit le numero de niveau en parametres de jeu, en fonction du
-  // nombre de tables REELLEMENT disponibles dans le jeu charge.
+  // contenu REELLEMENT disponible dans le jeu charge.
   //
   // Ce detail compte : avec trois noeuds en base il n'existe pas 44
   // niveaux D5. Le plan doit s'adapter au contenu, sinon le joueur
@@ -710,18 +724,12 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
   LevelConfig _construireConfigDuNiveau() {
     final pool = ref.read(graphSyncServiceProvider).logicalNodes;
-    return GameConstants.getLevelConfigForTables(widget.level, [
-      pool?.numberOfTables(1) ?? 0,
-      pool?.numberOfTables(2) ?? 0,
-      pool?.numberOfTables(3) ?? 0,
-      pool?.numberOfTables(4) ?? 0,
-      pool?.numberOfTables(5) ?? 0,
-    ]);
+    return (pool?.plan ?? PlanNiveaux.standard).config(widget.level);
   }
 
   /// Traite la reponse du joueur (ou null pour timeout).
   /// Calcule le score : basePoints (20) + timeBonus + streakBonus.
-  /// Gere les vies (perd 1 vie toutes les 2 erreurs).
+  /// Les vies n'y bougent pas : seule une partie perdue en coute une.
   /// Apres 1.8s, passe a la question suivante ou aux resultats.
   void _handleAnswer(String? cardId) {
     if (_isAnswered) return;
@@ -773,7 +781,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
         // toute l'idee du jeu.
         _lastPointsGained = GameConstants.scoreForCorrectAnswer(
           basePoints: _levelConfig.basePoints,
-          distance: _levelConfig.distance,
+          distance: _distanceQuestion,
           elapsedSeconds: _levelConfig.turnTimeSeconds - _remainingSeconds,
           maxSeconds: _levelConfig.turnTimeSeconds,
           streak: _streak,
@@ -786,19 +794,11 @@ class _TGamePageState extends ConsumerState<TGamePage>
       } else {
         _wrongAnswers++;
         _streak = 0;
-        // Perte de vie selon la difficulte du niveau : une vie toutes
-        // les livesPerWrong erreurs (3 au debut, 2 puis 1 en montant).
-        // Le pas etait fige a 2 quel que soit le niveau, ce qui rendait
-        // les niveaux profonds aussi indulgents que les premiers.
-        if (_wrongAnswers % _levelConfig.livesPerWrong == 0 && _lives > 0) {
-          _lives--;
-          audio.playSfx(SoundEffect.lifeLost);
-          // Fire-and-forget : la persistance n'est pas critique au
-          // rythme de l'UI (si le reseau est lent, _lives local est
-          // deja decremente). En cas d'echec reseau, la prochaine
-          // reload() synchronisera sur la valeur serveur.
-          ref.read(profileProvider.notifier).loseLife();
-        }
+        // Aucune vie ne part ICI. Une vie = une partie perdue, comptee
+        // une seule fois, a la fin et par le serveur. L'ecran en
+        // retirait plusieurs et arretait la partie a zero : avec une
+        // vie restante, deux erreurs suffisaient a perdre le niveau,
+        // alors que le serveur n'en avait decompte aucune.
 
         // Feedback visuel : particules rouges + animation shake.
         _particleTargetColor = const Color(0xFFEF5350);
@@ -810,7 +810,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
 
     Future.delayed(const Duration(milliseconds: 1800), () {
       if (!mounted) return;
-      if (_questionNumber >= _totalQuestions || _lives <= 0) {
+      if (_questionNumber >= _totalQuestions) {
         // Jouer le son de fin de partie.
         // Seuil de reussite du niveau : 6/8 en D1, jusqu'a 11/15 en D5.
         //
@@ -822,6 +822,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
         ref.read(audioServiceProvider).playSfx(
           passed ? SoundEffect.victory : SoundEffect.defeat,
         );
+        if (!passed) {
+          ref.read(audioServiceProvider).playSfx(SoundEffect.lifeLost);
+        }
 
         // Sauvegarder la partie cote Supabase en DEUX etapes :
         //   1. INSERT dans user_sessions (historique detaille : level,
@@ -829,11 +832,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
         //   2. UPDATE dans user_games (cumul : total_score, level, vies)
         // Les deux operations sont encapsulees dans recordGameSession.
         //
-        // livesUsed = 0 ici car chaque perte a deja ete persistee en
-        // direct via loseLife() pendant la partie (cf. _handleAnswer).
-        // On garde le parametre a 0 pour preserver la signature stable
-        // de recordGameSession mais la deduction ne doit PAS etre
-        // refaite au risque de double-decrement.
+        // Partie perdue = une vie. En mode fastapi le serveur la
+        // retire lui-meme ; livesUsed ne sert qu'au repli supabase.
         ref.read(profileProvider.notifier).recordGameSession(
           level: widget.level,
           scoreGained: _score,
@@ -846,7 +846,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
           // approximation de la duree active cote client.
           durationSeconds: _sessionElapsedSeconds,
           passed: passed,
-          livesUsed: 0,
+          livesUsed: passed ? 0 : 1,
           levelUp: passed,
         );
 
@@ -947,6 +947,11 @@ class _TGamePageState extends ConsumerState<TGamePage>
           // Utilise un SingleChildScrollView pour eviter les overflow
           // sur les petits ecrans et distribuer l'espace correctement.
           SafeArea(
+            // Grand ecran : marge de securite, certains televiseurs
+            // rognent les bords de l'image.
+            minimum: MediaQuery.sizeOf(context).width >= 840
+                ? kMargeTele
+                : EdgeInsets.zero,
             child: Column(
               children: [
                 // =======================================================
@@ -977,14 +982,14 @@ class _TGamePageState extends ConsumerState<TGamePage>
                     ),
                   ),
                   // =====================================================
-                  // HEADER EN 2 LIGNES pour eviter l'overflow
+                  // HEADER : 2 lignes sur telephone, 1 sur grand ecran
+                  // (chaque point de hauteur gagne agrandit les cartes)
                   // =====================================================
                   // Ligne 1 : Quit + Pause + Level + Spacer + Hearts
                   // Ligne 2 : Chrono total + Score + Timer question
                   // =====================================================
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                  child: _enTete(
+                    [
                       // ========== LIGNE 1 : controles + niveau + vies ==========
                       Row(
                         children: [
@@ -1128,7 +1133,6 @@ class _TGamePageState extends ConsumerState<TGamePage>
                       ),
 
                       // ========== LIGNE 2 : chrono + score + timer ==========
-                      const SizedBox(height: 8),
                       Row(
                         children: [
                           // Chrono cumulatif mm:ss.
@@ -1165,6 +1169,21 @@ class _TGamePageState extends ConsumerState<TGamePage>
                             ),
                           ),
                           const Spacer(),
+
+                          // Erreurs commises / permises : le joueur sait
+                          // ou il en est du seuil du niveau.
+                          Text(
+                            '${tr('game.errors_allowed')} '
+                            '$_wrongAnswers/${_levelConfig.erreursPermises}',
+                            style: GoogleFonts.rajdhani(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _wrongAnswers > _levelConfig.erreursPermises
+                                  ? const Color(0xFFEF5350)
+                                  : Colors.white.withValues(alpha: 0.6),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
 
                           // Score pill doree.
                           ScaleTransition(
@@ -1500,10 +1519,28 @@ class _TGamePageState extends ConsumerState<TGamePage>
             );
   }
 
+  /// Les lignes de l'en-tete : l'une sous l'autre sur telephone, cote
+  /// a cote sur grand ecran.
+  Widget _enTete(List<Widget> lignes) {
+    if (MediaQuery.sizeOf(context).width >= 840) {
+      return Row(
+        children: [
+          Expanded(child: lignes[0]),
+          const SizedBox(width: 24),
+          Expanded(child: lignes[1]),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [lignes[0], const SizedBox(height: 8), lignes[1]],
+    );
+  }
+
   /// Barre de progression des questions (bas de page).
-  Widget _progression(String Function(String) tr) {
+  Widget _progression(String Function(String) tr, {bool compact = false}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, compact ? 0 : 16),
       child: Column(
         children: [
           Row(
@@ -1571,7 +1608,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
     // Chaque point est un petit cercle : rempli si la
     // question a ete repondue, vide sinon, avec le point
     // courant legerement plus grand.
-    Row(
+    // Absents sur grand ecran : la barre suffit et la place va aux
+    // cartes.
+    if (!compact) Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: List.generate(_totalQuestions, (i) {
       final isAnswered = i < _questionNumber - 1 ||
@@ -1614,7 +1653,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
       );
     }),
     ),
-    const SizedBox(height: 8),
+    if (!compact) const SizedBox(height: 8),
     
     // Barre de progression custom.
     // Track sombre (#0D0D20, 6px, arrondi) + remplissage
@@ -1625,6 +1664,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
       color: const Color(0xFF0D0D20),
       borderRadius: BorderRadius.circular(3),
     ),
+    // Toute la largeur : sans cela la piste se retrecissait a la
+    // taille du remplissage, et la barre partait du MILIEU.
+    width: double.infinity,
     child: LayoutBuilder(
       builder: (context, constraints) {
         // Calculer la largeur du remplissage.
@@ -1678,8 +1720,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
   // =============================================================
 
   Widget _miseEnPageLarge(String Function(String) tr, double larg, double haut) {
-    const gouttiere = 16.0;
-    const hauteurProgression = 74.0;
+    const gouttiere = 12.0;
+    const hauteurProgression = 36.0;
     final hauteurPanneaux = haut - hauteurProgression - gouttiere;
     final largeurUtile = larg - 3 * gouttiere;
     final largeurPlateau = largeurUtile * 0.54;
@@ -1725,8 +1767,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
               SizedBox(
                 width: largeurMain,
                 child: PanneauJeu(
-                  titre: tr('game.find_$_placeMasquee'),
-                  accent: RoleCarte.values[_placeMasquee].couleur,
+                  titre: tr('game.find_$_roleMasque'),
+                  accent: RoleCarte.values[_roleMasque].couleur,
                   child: _grilleChoix(carteChoix, 14),
                 ),
               ),
@@ -1735,7 +1777,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
           ),
         ),
         const Spacer(),
-        _progression(tr),
+        _progression(tr, compact: true),
       ],
     );
   }
@@ -1781,8 +1823,8 @@ class _TGamePageState extends ConsumerState<TGamePage>
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: PanneauJeu(
-              titre: tr('game.find_$_placeMasquee'),
-              accent: RoleCarte.values[_placeMasquee].couleur,
+              titre: tr('game.find_$_roleMasque'),
+              accent: RoleCarte.values[_roleMasque].couleur,
               ajuster: false,
               child: Center(child: _grilleChoix(carteChoix, 10)),
             ),
@@ -1806,7 +1848,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
         ),
       ),
       child: Text(
-        'D${_levelConfig.distance}',
+        'D$_distanceQuestion',
         style: GoogleFonts.rajdhani(
           fontSize: 13,
           fontWeight: FontWeight.w800,
@@ -1864,7 +1906,9 @@ class _TGamePageState extends ConsumerState<TGamePage>
         if (!compact) ...[
           const SizedBox(height: 4),
           Text(
-            tr('game.equation_hint'),
+            tr(_distanceQuestion == 1
+                ? 'game.equation_hint'
+                : 'game.chain_hint'),
             style: GoogleFonts.rajdhani(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -1882,7 +1926,7 @@ class _TGamePageState extends ConsumerState<TGamePage>
   /// Une place du trio : face visible, ou de dos avec un « ? » si
   /// c'est la carte a trouver. A la reponse, la carte se retourne.
   Widget _carteDuTrio(String Function(String) tr, int place, double largeur) {
-    final role = RoleCarte.values[place];
+    final role = RoleCarte.values[_roles[place]];
     final carte = switch (place) {
       0 => _currentEmettrice,
       1 => _currentCable,
