@@ -370,3 +370,43 @@ async def test_echange_vise_le_jeu_selectionne_du_profil_par_defaut(client, joue
     r = await client.post(ECHANGE, json={}, headers=joueur.headers)
     assert r.json()["success"] is True
     assert r.json()["lives_after"] == 5
+
+
+async def test_echange_applique_d_abord_la_recharge_due(client, session, joueur, jeu_active):
+    gid = jeu_active["id"]
+    await client.post(PARTIES, json=partie(gid, passed=False), headers=joueur.headers)
+    # Une heure plus tard, la vie est revenue toute seule.
+    await reculer_recharge(session, joueur.id, gid, minutes=60)
+    corps = (await client.post(ECHANGE, json={"game_id": gid}, headers=joueur.headers)).json()
+    # Payer pour elle serait une perte seche.
+    assert corps["reason"] == "lives_already_max"
+    assert corps["stars_after"] == 10
+    assert await vies_en_base(session, joueur.id, gid) == 5
+
+
+async def test_defaite_decomptee_apres_la_recharge_due(client, session, joueur, jeu_active):
+    gid = jeu_active["id"]
+    for _ in range(5):
+        await client.post(PARTIES, json=partie(gid, passed=False), headers=joueur.headers)
+    # 0 vie, puis deux jours d'absence : le compteur est de nouveau plein.
+    await reculer_recharge(session, joueur.id, gid, minutes=2 * 24 * 60)
+    r = await client.post(PARTIES, json=partie(gid, passed=False), headers=joueur.headers)
+    assert r.json()["new_lives"] == 4
+    ug = (await client.get(f"{MES_JEUX}/{gid}", headers=joueur.headers)).json()
+    assert ug["lives"] == 4
+
+
+async def test_les_etoiles_depensees_ne_reviennent_pas_aussitot(client, session, joueur,
+                                                                jeu_active):
+    gid = jeu_active["id"]
+    await client.post(PARTIES, json=partie(gid, passed=False), headers=joueur.headers)
+    # Portefeuille plein depuis dix jours : l'horloge n'a pas bouge.
+    await session.execute(
+        text("UPDATE users SET stars = stars_max, "
+             "stars_last_regen = now() - interval '10 days' WHERE id = :u"),
+        {"u": UUID(joueur.id)})
+    await session.commit()
+    corps = (await client.post(ECHANGE, json={"game_id": gid}, headers=joueur.headers)).json()
+    assert corps["success"] is True
+    solde = (await client.get("/api/me/stars", headers=joueur.headers)).json()
+    assert solde["stars"] == corps["stars_after"] == solde["stars_max"] - 10

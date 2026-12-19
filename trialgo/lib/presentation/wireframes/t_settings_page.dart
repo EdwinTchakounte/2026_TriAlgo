@@ -169,7 +169,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
 
               // Version + marque.
               Text(
-                'MIXALGO · v1.0.2',
+                'MIXALGO · v1.0.3',
                 textAlign: TextAlign.center,
                 style: TTypography.labelSm(color: colors.textTertiary),
               ),
@@ -300,12 +300,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color.fromARGB(
-                0x26,
-                color.r.round(),
-                color.g.round(),
-                color.b.round(),
-              ),
+              color: color.withValues(alpha: 0x26 / 255),
             ),
             child: Icon(icon, color: color, size: 18),
           ),
@@ -393,12 +388,7 @@ class _TSettingsPageState extends ConsumerState<TSettingsPage> {
           height: 36,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Color.fromARGB(
-              0x26,
-              color.r.round(),
-              color.g.round(),
-              color.b.round(),
-            ),
+            color: color.withValues(alpha: 0x26 / 255),
           ),
           child: Icon(icon, color: color, size: 18),
         ),

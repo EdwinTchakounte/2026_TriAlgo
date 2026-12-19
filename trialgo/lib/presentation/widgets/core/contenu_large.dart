@@ -30,6 +30,18 @@ import 'package:flutter/widgets.dart';
 /// Largeur maximale du contenu d'un ecran, en points logiques.
 const double kLargeurMaxContenu = 720;
 
+/// Largeur maximale des ecrans qui ont une mise en page paysage.
+const double kLargeurMaxPaysage = 1280;
+
+/// Marge d'un ecran large : certains televiseurs rognent les bords de
+/// l'image (« overscan »). 2,5 % de chaque cote, sans effet genant sur
+/// un ordinateur.
+const EdgeInsets kMargeTele = EdgeInsets.symmetric(horizontal: 24, vertical: 12);
+
+/// Vrai sur une TV, un ordinateur ou une tablette couchee.
+bool estEcranPaysage(BoxConstraints c) =>
+    c.maxWidth >= 840 && c.maxWidth > c.maxHeight * 1.15;
+
 class ContenuLarge extends StatelessWidget {
   final Widget child;
   final double largeurMax;
@@ -44,14 +56,22 @@ class ContenuLarge extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, contraintes) {
-        if (contraintes.maxWidth <= largeurMax) return child;
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: math.min(contraintes.maxWidth, largeurMax),
-            // Hauteur : toute celle du parent, comme sans ce widget.
-            height: contraintes.hasBoundedHeight ? contraintes.maxHeight : null,
-            child: child,
+        final paysage = contraintes.hasBoundedHeight &&
+            estEcranPaysage(contraintes);
+        if (contraintes.maxWidth <= largeurMax && !paysage) return child;
+        final marge = paysage ? kMargeTele : EdgeInsets.zero;
+        return Padding(
+          padding: marge,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: math.min(
+                  contraintes.maxWidth - marge.horizontal, largeurMax),
+              height: contraintes.hasBoundedHeight
+                  ? contraintes.maxHeight - marge.vertical
+                  : null,
+              child: child,
+            ),
           ),
         );
       },

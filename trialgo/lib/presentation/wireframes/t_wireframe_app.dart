@@ -16,6 +16,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:trialgo/presentation/widgets/core/tv_focusable.dart';
 import 'package:trialgo/core/api/api_config.dart';
 import 'package:trialgo/core/design_system/theme/app_theme.dart';
 import 'package:trialgo/core/navigation/app_navigator.dart';
@@ -86,6 +87,8 @@ class _TWireframeAppState extends State<TWireframeApp> {
           child: MaterialApp(
             title: 'MIXALGO',
             debugShowCheckedModeBanner: false,
+            // Fleches = changer de bouton, y compris sur le web.
+            shortcuts: kRaccourcisApplication,
 
             // --- Themes dark + light ---
             // Flutter bascule automatiquement entre theme/darkTheme

@@ -82,7 +82,13 @@ class PageScaffold extends StatelessWidget {
     this.actions,
     this.backgroundGradient,
     this.safeArea = true,
+    this.largeurMax = kLargeurMaxContenu,
   });
+
+  /// Largeur au-dela de laquelle le contenu est centre. Les ecrans
+  /// qui ont une vraie mise en page large (accueil, carte de quete)
+  /// la portent a [kLargeurMaxPaysage].
+  final double largeurMax;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +126,7 @@ class PageScaffold extends StatelessWidget {
 
     // Sur un ecran large (TV), le contenu reste une colonne lisible,
     // centree ; sans effet sur un telephone. Voir contenu_large.dart.
-    content = ContenuLarge(child: content);
+    content = ContenuLarge(largeurMax: largeurMax, child: content);
 
     if (safeArea) content = SafeArea(child: content);
 

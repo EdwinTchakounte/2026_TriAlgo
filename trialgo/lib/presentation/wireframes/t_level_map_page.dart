@@ -17,7 +17,7 @@
 //     locked    : silhouette grise + cadenas
 // - Badge D1/D2/D3 dans le coin superieur
 // - Mini label "Partie X / Y" dans le coin inferieur pour situer
-//   le tour dans la distance (tient compte de tablesPerDistance)
+//   le tour dans la distance (voir PlanNiveaux)
 // =============================================================
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -34,10 +34,10 @@ import 'package:trialgo/core/design_system/tokens/typography.dart';
 import 'package:trialgo/domain/usecases/generate_logical_nodes_usecase.dart';
 import 'package:trialgo/presentation/providers/graph_provider.dart';
 import 'package:trialgo/presentation/providers/profile_provider.dart';
+import 'package:trialgo/presentation/widgets/core/contenu_large.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
-import 'package:trialgo/presentation/wireframes/t_game_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
-import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
+import 'package:trialgo/presentation/wireframes/widgets/home/echange_etoiles.dart';
 
 // =============================================================
 // MODELE INTERNE : entree de la serpentine
@@ -117,6 +117,9 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
     with SingleTickerProviderStateMixin {
   final _scroll = ScrollController();
 
+  /// Repere la carte du niveau a jouer (mise en page paysage).
+  final _cleNiveauCourant = GlobalKey();
+
   /// Pulse du niveau courant (boucle infinie 1.5s reverse).
   late final AnimationController _pulse;
 
@@ -141,9 +144,21 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
   /// Defile doucement vers le niveau courant.
   void _scrollToCurrent() {
     if (!_scroll.hasClients) return;
-    final profile = ref.read(profileProvider);
-    // ~170px par carte (y compris connecteur) + ~80px par banniere.
-    final targetOffset = (profile.level - 1) * 170.0 + 80.0 - 200.0;
+    // Grand ecran : la carte du niveau est deja construite.
+    final carte = _cleNiveauCourant.currentContext;
+    if (carte != null) {
+      Scrollable.ensureVisible(carte, alignment: 0.4);
+      return;
+    }
+    // Telephone : la liste est construite a la demande, on estime.
+    // Une ligne de niveau fait 206 points (carte 170, marges 8,
+    // pointilles 28), un bandeau de zone environ 108.
+    final niveau = ref.read(profileProvider).level;
+    final plan = ref.read(graphSyncServiceProvider).logicalNodes?.plan;
+    if (plan == null) return;
+    final avant = (niveau - 1).clamp(0, plan.total);
+    final bandeaux = plan.niveaux.take(avant).map((c) => c.distance).toSet();
+    final targetOffset = avant * 206.0 + (bandeaux.length + 1) * 108.0 - 200.0;
     _scroll.animateTo(
       targetOffset.clamp(0.0, _scroll.position.maxScrollExtent),
       duration: const Duration(milliseconds: 600),
@@ -156,60 +171,74 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
   // =============================================================
 
   List<_PathNode> _buildPath(
-    List<int> tablesPerDistance,
     int currentLevel,
     String Function(String) tr,
     LogicalNodesPool pool,
+    Map<int, int> etoiles,
   ) {
+    final plan = pool.plan;
     final result = <_PathNode>[];
-    int levelCounter = 1;
 
-    for (int k = 1; k <= 5; k++) {
-      final nbTables = tablesPerDistance[k - 1];
-      if (nbTables == 0) continue;
-
+    for (var i = 0; i < plan.total; i++) {
+      final config = plan.niveaux[i];
+      final lvl = i + 1;
+      final k = config.distance;
       final zoneColor = _zoneColorForDistance(k);
 
-      // Banniere de debut de zone.
-      result.add(
-        _PathNode.zone(zoneLabel: _zoneLabelFor(k, tr), zoneColor: zoneColor),
-      );
-
-      // Niveaux de cette zone avec info "Partie X / Y".
-      for (int i = 0; i < nbTables; i++) {
-        final lvl = levelCounter;
-        final completed = lvl < currentLevel;
-        final current = lvl == currentLevel;
-        final locked = lvl > currentLevel;
-        final stars = completed ? 2 : 0;
-
-        // Image representative : receptrice (cardC) du 1er trio de la
-        // table. On utilise la derniere carte de la chaine car c'est
-        // celle qui identifie le mieux le "theme" de la table pour le
-        // joueur. Null-safe : table vide -> imageUrl = null -> fallback.
-        String? imageUrl;
-        final table = pool.table(distance: k, tableIndex: i);
-        if (table.isNotEmpty) {
-          imageUrl = table.first.cardC.imageUrl;
-        }
-
+      if (config.rang == 1) {
         result.add(
-          _PathNode.level(
-            levelNumber: lvl,
-            distance: k,
-            indexInDistance: i + 1,
-            totalInDistance: nbTables,
-            completed: completed,
-            current: current,
-            locked: locked,
-            stars: stars,
-            zoneColor: zoneColor,
-            imageUrl: imageUrl,
-          ),
+          _PathNode.zone(zoneLabel: _zoneLabelFor(k, tr), zoneColor: zoneColor),
         );
-        levelCounter++;
       }
+
+      // Image du niveau : la receptrice d'un trio de la distance, pris
+      // a intervalles reguliers. Le premier trio de chaque table etait
+      // toujours celui de la MEME chaine : toute une zone affichait la
+      // meme image.
+      final table = pool.table(distance: k, tableIndex: 0);
+      final completed = lvl < currentLevel;
+      result.add(
+        _PathNode.level(
+          levelNumber: lvl,
+          distance: k,
+          indexInDistance: config.rang,
+          totalInDistance: config.rangMax,
+          completed: completed,
+          current: lvl == currentLevel,
+          locked: lvl > currentLevel,
+          // Niveau passe = au moins une etoile. Le detail vient de
+          // l'historique (« 2 » etait affiche partout, quel que soit
+          // le resultat).
+          stars: completed ? (etoiles[lvl] ?? 1) : 0,
+          zoneColor: zoneColor,
+          imageUrl: table.isEmpty
+              ? null
+              : table[(config.rang - 1) * table.length ~/ config.rangMax]
+                  .cardC
+                  .imageUrl,
+        ),
+      );
     }
+
+    // Apres le dernier niveau : le mode Maitre, sans fin. Une seule
+    // case, qui porte le numero du niveau atteint.
+    final atteint = currentLevel > plan.total;
+    result
+      ..add(_PathNode.zone(
+        zoneLabel: tr('levelmap.zone_master'),
+        zoneColor: TColors.primaryVariant,
+      ))
+      ..add(_PathNode.level(
+        levelNumber: atteint ? currentLevel : plan.total + 1,
+        distance: 0,
+        indexInDistance: 1,
+        totalInDistance: 1,
+        completed: false,
+        current: atteint,
+        locked: !atteint,
+        stars: 0,
+        zoneColor: TColors.primaryVariant,
+      ));
 
     return result;
   }
@@ -261,15 +290,18 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       );
     }
 
-    final tablesPerDistance = [
-      pool.numberOfTables(1),
-      pool.numberOfTables(2),
-      pool.numberOfTables(3),
-      pool.numberOfTables(4),
-      pool.numberOfTables(5),
-    ];
-    final path = _buildPath(tablesPerDistance, profile.level, tr, pool);
-    final levelsOnly = path.where((n) => n.kind == _NodeKind.level).toList();
+    // Meilleur resultat connu de chaque niveau.
+    final etoiles = <int, int>{};
+    for (final partie in profile.recentSessions) {
+      if (partie.starsEarned > (etoiles[partie.level] ?? 0)) {
+        etoiles[partie.level] = partie.starsEarned;
+      }
+    }
+    final path = _buildPath(profile.level, tr, pool, etoiles);
+    // La case Maitre (distance 0) ne compte pas dans « 4/15 ».
+    final levelsOnly = path
+        .where((n) => n.kind == _NodeKind.level && n.distance > 0)
+        .toList();
     final completedCount = levelsOnly.where((n) => n.completed).length;
 
     return PageScaffold(
@@ -285,31 +317,84 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
           ),
         ),
       ],
-      child: ListView.builder(
-        controller: _scroll,
-        padding: const EdgeInsets.only(top: TSpacing.md, bottom: TSpacing.huge),
-        itemCount: path.length,
-        itemBuilder: (context, index) {
-          final node = path[index];
-          if (node.kind == _NodeKind.zoneBanner) {
-            return _buildZoneBanner(node);
-          }
-          // Alternance gauche/droite + dernier node = pas de connecteur apres.
-          final levelIndexInPath = path
-              .sublist(0, index)
-              .where((n) => n.kind == _NodeKind.level)
-              .length;
-          final alignmentX = levelIndexInPath.isEven ? -0.55 : 0.55;
-          final isLastNode = index == path.length - 1;
-          return Column(
-            children: [
-              _buildLevelNodeRow(node, alignmentX, levelIndexInPath),
-              // Connecteur vertical pointille entre les cartes
-              // (ne pas afficher apres la toute derniere carte).
-              if (!isLastNode) _buildConnector(node.zoneColor),
-            ],
-          );
-        },
+      largeurMax: kLargeurMaxPaysage,
+      child: LayoutBuilder(
+        builder: (context, contraintes) => estEcranPaysage(contraintes)
+            ? _cartePaysage(path)
+            : _carteTelephone(path),
+      ),
+    );
+  }
+
+  // =============================================================
+  // MISE EN PAGE : TELEPHONE (le chemin qui serpente)
+  // =============================================================
+  Widget _carteTelephone(List<_PathNode> path) {
+    return ListView.builder(
+      controller: _scroll,
+      padding: const EdgeInsets.only(top: TSpacing.md, bottom: TSpacing.huge),
+      itemCount: path.length,
+      itemBuilder: (context, index) {
+        final node = path[index];
+        if (node.kind == _NodeKind.zoneBanner) {
+          return _buildZoneBanner(node);
+        }
+        // Alternance gauche/droite + dernier node = pas de connecteur apres.
+        final levelIndexInPath = path
+            .sublist(0, index)
+            .where((n) => n.kind == _NodeKind.level)
+            .length;
+        final alignmentX = levelIndexInPath.isEven ? -0.55 : 0.55;
+        final isLastNode = index == path.length - 1;
+        return Column(
+          children: [
+            _buildLevelNodeRow(node, alignmentX, levelIndexInPath),
+            // Connecteur vertical pointille entre les cartes
+            // (ne pas afficher apres la toute derniere carte).
+            if (!isLastNode) _buildConnector(node.zoneColor),
+          ],
+        );
+      },
+    );
+  }
+
+  // =============================================================
+  // MISE EN PAGE : TV ET ORDINATEUR (une rangee par zone)
+  // =============================================================
+  // Le chemin vertical ne montrait que deux niveaux a la fois sur une
+  // TV. Ici chaque zone est une rangee : toute la progression se lit
+  // d'un coup d'oeil, et le focus de la telecommande est deja pose sur
+  // le niveau a jouer.
+  // =============================================================
+  Widget _cartePaysage(List<_PathNode> path) {
+    final zones = <(_PathNode, List<_PathNode>)>[];
+    for (final node in path) {
+      if (node.kind == _NodeKind.zoneBanner) {
+        zones.add((node, []));
+      } else {
+        zones.last.$2.add(node);
+      }
+    }
+    return SingleChildScrollView(
+      controller: _scroll,
+      padding: const EdgeInsets.only(bottom: TSpacing.xl),
+      child: Column(
+        children: [
+          for (final (zone, niveaux) in zones) ...[
+            _buildZoneBanner(zone, serre: true),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                for (final node in niveaux)
+                  KeyedSubtree(
+                    key: node.current ? _cleNiveauCourant : null,
+                    child: _buildTradingCard(node, node.levelNumber,
+                        largeur: 122, autofocus: node.current),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -321,12 +406,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
         vertical: TSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: Color.fromARGB(
-          0x33,
-          TColors.primaryVariant.r.round(),
-          TColors.primaryVariant.g.round(),
-          TColors.primaryVariant.b.round(),
-        ),
+        color: TColors.primaryVariant.withValues(alpha: 0x33 / 255),
         borderRadius: const BorderRadius.all(Radius.circular(TRadius.full)),
         border: Border.all(
           color: TColors.primaryVariant.withValues(alpha: 0.4),
@@ -354,12 +434,12 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
   // WIDGET : banniere de zone
   // =============================================================
 
-  Widget _buildZoneBanner(_PathNode node) {
+  Widget _buildZoneBanner(_PathNode node, {bool serre = false}) {
     final colors = TColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         horizontal: TSpacing.lg,
-        vertical: TSpacing.xl,
+        vertical: serre ? TSpacing.sm : TSpacing.xl,
       ),
       child: Row(
         children: [
@@ -382,12 +462,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                   height: 36,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color.fromARGB(
-                      0x40,
-                      node.zoneColor.r.round(),
-                      node.zoneColor.g.round(),
-                      node.zoneColor.b.round(),
-                    ),
+                    color: node.zoneColor.withValues(alpha: 0x40 / 255),
                     border: Border.all(color: node.zoneColor, width: 2),
                     boxShadow: [
                       BoxShadow(
@@ -463,7 +538,8 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
   // LA TRADING CARD ELLE-MEME
   // =============================================================
 
-  Widget _buildTradingCard(_PathNode node, int indexInPath) {
+  Widget _buildTradingCard(_PathNode node, int indexInPath,
+      {double largeur = 140, bool autofocus = false}) {
     // Inclinaison stable pseudo-aleatoire : le meme niveau aura
     // toujours la meme inclinaison entre les builds. Amplitude
     // ~-5° a +5° (en radians : -0.09 a +0.09).
@@ -471,6 +547,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
 
     return TvFocusable(
       onActivate: () => _handleLevelTap(node),
+      autofocus: autofocus,
       borderRadius: BorderRadius.circular(20),
       child: GestureDetector(
         onTap: () => _handleLevelTap(node),
@@ -478,7 +555,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
         child: SizedBox(
           // Conteneur plus grand pour accueillir mascotte et ombre
           // debordante sans clip.
-          width: 140,
+          width: largeur,
           height: 170,
           child: Stack(
             clipBehavior: Clip.none,
@@ -506,13 +583,6 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                 ),
               ),
 
-              // --- Mascot sur niveau courant ---
-              if (node.current)
-                Positioned(
-                  top: -4,
-                  right: -8,
-                  child: const LogoMixalgo(width: 64, halo: false),
-                ),
             ],
           ),
         ),
@@ -590,7 +660,9 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'D${node.distance}',
+                        node.distance == 0
+                            ? TLocale.of(context)('levelmap.master_short')
+                            : 'D${node.distance}',
                         style: TTypography.labelSm(
                           color: stripTextColor,
                         ).copyWith(fontWeight: FontWeight.w800),
@@ -638,7 +710,9 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
                         ).copyWith(fontWeight: FontWeight.w800),
                       ),
                       Text(
-                        '${node.indexInDistance}/${node.totalInDistance}',
+                        node.distance == 0
+                            ? '∞'
+                            : '${node.indexInDistance}/${node.totalInDistance}',
                         style: TTypography.labelSm(color: stripTextColor),
                       ),
                     ],
@@ -787,9 +861,7 @@ class _TLevelMapPageState extends ConsumerState<TLevelMapPage>
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TGamePage(level: node.levelNumber)),
-    );
+    lancerPartie(context, ref, node.levelNumber);
   }
 }
 

@@ -464,8 +464,9 @@ class ProfileService {
         // seconds_to_next_life...). Le backend a deja applique le
         // refill, donc l'UI affiche un compteur a jour.
         final data = await _httpUserGames.getMyGame(selectedGameId!);
-        _currentGameStats = data;
-        return data;
+        _currentGameStats = _avecEcheance(
+            data, 'seconds_to_next_life', 'prochaine_vie');
+        return _currentGameStats;
       } catch (_) {
         // 404 ou reseau : on ecrase pour eviter d'afficher un cache stale.
         _currentGameStats = null;
@@ -638,7 +639,9 @@ class ProfileService {
       try {
         final data = await _httpSessions.recordSession(
           gameId: gameId,
-          level: level,
+          // Le serveur refuse un niveau au-dela de 100 (422). Le mode
+          // Maitre, lui, n'a pas de fin.
+          level: level.clamp(1, 100),
           scoreGained: scoreGained,
           correctAnswers: correctAnswers,
           wrongAnswers: wrongAnswers,
@@ -909,78 +912,6 @@ class ProfileService {
   }
 
   // =============================================================
-  // METHODE : loseLife
-  // =============================================================
-  // Decrement atomique du compteur de vies (-1), clamped a 0.
-  // Appele pendant le gameplay des qu'une vie doit etre consommee
-  // (ex: toutes les N mauvaises reponses selon la regle du niveau).
-  //
-  // POURQUOI ATOMIQUE EN DB MAINTENANT ?
-  // ------------------------------------
-  // Avant : les vies etaient deduites en UNE SEULE FOIS a la fin de
-  // partie via updateStats(livesUsed). Probleme : pendant la partie
-  // le compteur cote home page restait a 5 meme si le joueur avait
-  // perdu 3 vies -> desync visuelle et logique. Pire : la partie
-  // demarrait toujours avec un _lives hardcode, sans lire la DB.
-  //
-  // Maintenant : chaque perte est persistee immediatement, donc la
-  // home page reflete la realite en temps reel (via listener provider)
-  // et la prochaine partie demarre avec le bon compteur.
-  // =============================================================
-
-  /// Decremente de 1 la vie cote DB + cache, clamped a 0.
-  /// Retourne le nouveau nombre de vies apres decrement.
-  Future<int> loseLife() async {
-    if (ApiConfig.isFastApi) {
-      // SPECIFICITE FASTAPI :
-      // En mode FastAPI, la decrementation des vies est centralisee
-      // dans le backend lors de l'enregistrement d'une session non
-      // passee (POST /api/me/sessions decrement lives si passed=false,
-      // cf. module sessions_history/routes.py). On NE decremente DONC
-      // PAS cote client : ce serait une double-soustraction.
-      //
-      // Cette methode reste appelable pour rester compatible avec le
-      // code gameplay existant : elle se contente de relire l'etat
-      // courant en BDD (GET /api/me/games/{id}) et de renvoyer le
-      // compteur de vies a jour (en mettant aussi le cache a jour).
-      if (selectedGameId == null) {
-        return _currentGameStats?['lives'] as int? ?? 0;
-      }
-      try {
-        final data = await _httpUserGames.getMyGame(selectedGameId!);
-        _currentGameStats = data;
-        return data['lives'] as int? ?? 0;
-      } catch (_) {
-        // Pas de relecture possible -> on retourne le cache local.
-        return _currentGameStats?['lives'] as int? ?? 0;
-      }
-    }
-
-    // Mode Supabase historique : decrement atomique cote client.
-    final user = supabase.auth.currentUser;
-    if (user == null || _currentGameStats == null) {
-      return _currentGameStats?['lives'] as int? ?? 0;
-    }
-
-    final current = _currentGameStats!['lives'] as int;
-    if (current <= 0) return 0;
-    final next = current - 1;
-
-    await supabase
-        .from('user_games')
-        .update({'lives': next})
-        .eq('user_id', user.id)
-        .eq('game_id', selectedGameId!);
-
-    _currentGameStats = {
-      ..._currentGameStats!,
-      'lives': next,
-    };
-
-    return next;
-  }
-
-  // =============================================================
   // METHODE : buyLives
   // =============================================================
 
@@ -1043,6 +974,26 @@ class ProfileService {
   }
 
   // =============================================================
+  // ECHEANCE DE RECHARGE
+  // =============================================================
+  // Le serveur annonce un DELAI (« encore 840 s »). On le convertit en
+  // heure locale a la reception. Calculer depuis l'horodatage serveur
+  // supposait l'appareil a l'heure, ce qui est rarement vrai d'une
+  // television : le compte a rebours restait bloque sur 00:00.
+  // =============================================================
+
+  static Map<String, dynamic> _avecEcheance(
+      Map<String, dynamic> donnees, String cleDelai, String cleHeure) {
+    final secondes = donnees[cleDelai] as int?;
+    return {
+      ...donnees,
+      cleHeure: secondes == null
+          ? null
+          : DateTime.now().add(Duration(seconds: secondes)).toIso8601String(),
+    };
+  }
+
+  // =============================================================
   // ECONOMIE ETOILES
   // =============================================================
   // Les etoiles sont une monnaie cumulative sur user_profiles.
@@ -1072,7 +1023,11 @@ class ProfileService {
       // etoiles. Le serveur, lui, fait foi.
       try {
         final wallet = await _httpStars.getMyWallet();
-        _profile = {...?_profile, ...wallet};
+        _profile = {
+          ...?_profile,
+          ..._avecEcheance(
+              wallet, 'seconds_to_next_star', 'prochaine_etoile'),
+        };
         return wallet['stars'] as int? ?? (_profile?['stars'] as int? ?? 0);
       } catch (_) {
         // Reseau indisponible : on renvoie la derniere valeur connue
@@ -1150,10 +1105,17 @@ class ProfileService {
         );
         // Le portefeuille renvoye fait autorite : on rafraichit le
         // cache pour que l'UI affiche immediatement le bon solde.
-        _profile = {...?_profile, ...resultat};
+        //
+        // Le serveur nomme ce solde `stars_after`. Recopie tel quel, il
+        // ne remplacait pas `stars` : l'echange reussissait et le
+        // compteur ne bougeait pas.
+        final solde = resultat['stars_after'] as int?;
+        if (solde != null) _profile = {...?_profile, 'stars': solde};
         // Les vies vivent sur user_games, pas sur le profil : il faut
         // une seconde lecture pour que le compteur de vies suive.
         await loadCurrentGameStats();
+        // Et le delai avant la prochaine etoile, qui vient de changer.
+        await applyStarsRegen();
         return resultat;
       } catch (_) {
         return null;

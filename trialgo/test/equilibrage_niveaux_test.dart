@@ -25,56 +25,43 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trialgo/core/constants/game_constants.dart';
+import 'package:trialgo/core/constants/plan_niveaux.dart';
 
 void main() {
   group('Progression des niveaux', () {
-    // Un jeu complet : toutes les tables disponibles a chaque distance.
-    const tablesCompletes = [1, 5, 14, 27, 44];
+    // Un jeu complet, avec des chaines a toutes les distances.
+    final complet = PlanNiveaux(
+      chaines: const [80, 50, 30, 20, 15],
+      trios: const [80, 250, 420, 540, 660],
+    );
 
-    test('la distance monte avec le niveau', () {
-      // D1 occupe le niveau 1 ; D2 les niveaux 2 a 6 ; D3 les 7 a 20.
-      expect(GameConstants.getLevelConfigForTables(1, tablesCompletes).distance, 1);
-      expect(GameConstants.getLevelConfigForTables(2, tablesCompletes).distance, 2);
-      expect(GameConstants.getLevelConfigForTables(6, tablesCompletes).distance, 2);
-      expect(GameConstants.getLevelConfigForTables(7, tablesCompletes).distance, 3);
+    test('la distance monte avec le niveau, sans en sauter', () {
+      final distances = complet.niveaux.map((c) => c.distance).toList();
+      expect(distances, [...distances]..sort());
+      expect(distances.toSet(), {1, 2, 3, 4, 5});
+      expect(complet.total, lessThan(100), reason: 'plafond du serveur');
     });
 
     test('le plan s adapte au contenu reellement disponible', () {
-      // Un jeu qui n'a que 2 noeuds racines et rien d'autre : il ne
-      // doit pas proposer de niveaux D2 vides.
-      const contenuPauvre = [1, 0, 0, 0, 0];
-      expect(
-        GameConstants.getLevelConfigForTables(2, contenuPauvre).distance,
-        1,
-        reason: 'sans table D2, le niveau 2 ne doit pas viser D2',
+      final pauvre = PlanNiveaux(
+        chaines: const [20, 0, 0, 0, 0],
+        trios: const [20, 0, 0, 0, 0],
       );
+      expect(pauvre.niveaux.every((c) => c.distance == 1), isTrue,
+          reason: 'sans chaine D2, aucun niveau ne doit viser D2');
     });
 
     test('le seuil de reussite est proportionnel au nombre de questions', () {
-      for (final niveau in [1, 2, 7, 20]) {
-        final config = GameConstants.getLevelConfigForTables(niveau, tablesCompletes);
-        expect(
-          config.threshold,
-          greaterThan(config.questions ~/ 2),
-          reason: 'niveau $niveau : reussir doit exiger plus de la moitie',
-        );
+      for (final config in [...complet.niveaux, complet.maitre]) {
+        expect(config.threshold, greaterThan(config.questions ~/ 2));
         expect(config.threshold, lessThanOrEqualTo(config.questions));
-        expect(
-          config.threshold,
-          greaterThan(4),
-          reason: 'niveau $niveau : le seuil doit depasser l ancienne valeur figee',
-        );
+        expect(config.threshold, greaterThan(4));
       }
     });
 
-    test('les vies se consomment plus vite en profondeur', () {
-      final d1 = GameConstants.getLevelConfigForTables(1, tablesCompletes);
-      final d5 = GameConstants.getLevelConfigForTables(21, tablesCompletes);
-      expect(
-        d5.livesPerWrong,
-        lessThanOrEqualTo(d1.livesPerWrong),
-        reason: 'plus le niveau est profond, moins l erreur est pardonnee',
-      );
+    test('les points montent avec la profondeur', () {
+      expect(complet.niveaux.last.basePoints,
+          greaterThan(complet.config(1).basePoints));
     });
   });
 

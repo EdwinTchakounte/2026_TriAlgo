@@ -358,20 +358,10 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
     return Container(
       padding: const EdgeInsets.all(TSpacing.md),
       decoration: BoxDecoration(
-        color: Color.fromARGB(
-          0x26,
-          TColors.error.r.round(),
-          TColors.error.g.round(),
-          TColors.error.b.round(),
-        ),
+        color: TColors.error.withValues(alpha: 0x26 / 255),
         borderRadius: TRadius.mdAll,
         border: Border.all(
-          color: Color.fromARGB(
-            0x4D,
-            TColors.error.r.round(),
-            TColors.error.g.round(),
-            TColors.error.b.round(),
-          ),
+          color: TColors.error.withValues(alpha: 0x4D / 255),
         ),
       ),
       child: Row(

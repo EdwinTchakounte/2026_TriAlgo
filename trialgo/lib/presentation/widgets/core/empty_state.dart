@@ -103,12 +103,7 @@ class EmptyState extends StatelessWidget {
               height: 96,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color.fromARGB(
-                  0x26, // ~15% d'opacite
-                  iconColor.r.round(),
-                  iconColor.g.round(),
-                  iconColor.b.round(),
-                ),
+                color: iconColor.withValues(alpha: 0x26 / 255),
               ),
               child: Icon(icon, size: 48, color: iconColor),
             ),

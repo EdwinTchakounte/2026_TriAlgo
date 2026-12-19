@@ -6,8 +6,9 @@
 //
 // CE QUE FAIT CE USECASE :
 // ------------------------
-// 1. Recoit la distance et la config du niveau
-// 2. Tire un noeud logique non joue dans le tableau correspondant
+// 1. Recoit la distance et la config de la question
+// 2. Tire, parmi TOUS les trios de cette distance, celui qui
+//    renouvelle le plus les cartes (voir _choisirTrio)
 // 3. Applique la config (A/B/C) pour determiner la carte masquee
 // 4. Genere les distracteurs (5 cartes du catalogue local)
 // 5. Retourne une GameQuestion complete
@@ -133,6 +134,13 @@ class GameQuestion {
         sourceLogicalNode.cardC,
       ];
 
+  /// Roles reels des trois cartes (0 emettrice, 1 cable,
+  /// 2 receptrice) : ce sont eux que l'interface etiquette.
+  List<int> get roles => sourceLogicalNode.roles;
+
+  /// Role reel de la carte a trouver.
+  int get roleMasque => roles[placeMasquee];
+
   /// Cree une question de jeu.
   const GameQuestion({
     required this.visibleCards,
@@ -196,6 +204,38 @@ class GenerateGameQuestionUseCase {
   }) : _onNodePlayed = onNodePlayed;
 
   // =============================================================
+  // MEMOIRE DE LA PARTIE EN COURS
+  // =============================================================
+  // Videe par [nouvellePartie]. Sans elle, rien n'empechait une
+  // partie de tourner autour des memes cartes : le tirage ne
+  // connaissait que « ce trio exact a deja ete joue ».
+  // =============================================================
+
+  /// Combien de questions de la partie ont utilise cette carte.
+  final Map<String, int> _cartesDeLaPartie = {};
+
+  /// Noeuds natifs deja sollicites dans la partie (ids).
+  final Set<String> _noeudsDeLaPartie = {};
+
+  /// Combien de fois une carte a ete affichee, distracteurs compris.
+  final Map<String, int> _affichagesDeLaPartie = {};
+
+  /// Places a masquer restantes : chaque place autorisee sort une
+  /// fois avant qu'une autre ne revienne.
+  final List<String> _sacDeConfigs = [];
+
+  /// Nombre de tirages de chaque trio depuis l'ouverture de l'app.
+  final Map<String, int> _tirages = {};
+
+  /// A appeler au debut de chaque partie.
+  void nouvellePartie() {
+    _cartesDeLaPartie.clear();
+    _noeudsDeLaPartie.clear();
+    _affichagesDeLaPartie.clear();
+    _sacDeConfigs.clear();
+  }
+
+  // =============================================================
   // GETTER : usedKeys
   // =============================================================
 
@@ -225,81 +265,47 @@ class GenerateGameQuestionUseCase {
   // =============================================================
   // METHODE : call
   // =============================================================
-  // Methode principale. Genere une question pour la distance et
-  // la liste de configs disponibles.
-  //
-  // [distance]         : 1, 2 ou 3
-  // [availableConfigs] : configs autorisees pour ce niveau (ex: ['A', 'B'])
-  // [distractorCount]  : nombre de distracteurs (defaut 5)
-  //
-  // Retourne null si tous les noeuds logiques de cette distance
-  // ont deja ete joues (epuisement).
-  // =============================================================
 
-  /// Genere une question de jeu pour la [distance] et la [tableIndex].
-  ///
-  /// La partie pioche UNIQUEMENT dans la table specifiee pour eviter
-  /// que deux trios de la meme chaine se retrouvent dans la meme partie.
+  /// Genere une question de jeu pour la [distance].
   ///
   /// [distance]         : 1, 2, 3, 4 ou 5.
-  /// [tableIndex]       : index de la table (0 a maxTables-1 pour cette distance).
-  /// [availableConfigs] : liste des configs autorisees (ex: ['A', 'B']).
+  /// [availableConfigs] : places masquables (ex: ['A', 'B']).
+  /// [tableIndex]       : restreint le tirage a une table ; sert aux
+  ///                      tests, le jeu pioche dans tous les trios.
   /// [distractorCount]  : nombre de distracteurs (defaut 5).
   ///
-  /// Retourne null si aucun noeud logique non joue n'est disponible
-  /// dans la table specifiee.
+  /// Retourne null si la distance n'a aucun trio.
   GameQuestion? call({
     required int distance,
-    required int tableIndex,
     required List<String> availableConfigs,
+    int? tableIndex,
     int distractorCount = 5,
   }) {
     // Recuperer le pool de noeuds logiques precomputes.
     final pool = _syncService.logicalNodes;
     if (pool == null) return null;
 
-    // Recuperer UNIQUEMENT la table specifiee.
-    final currentTable = pool.table(
-      distance: distance,
-      tableIndex: tableIndex,
-    );
+    final candidats = tableIndex == null
+        ? pool.trios(distance)
+        : pool.table(distance: distance, tableIndex: tableIndex);
 
-    // Une table vide n'a rien a proposer : c'est le seul cas ou on
-    // renvoie null (le jeu n'a pas assez de noeuds pour ce niveau).
-    if (currentTable.isEmpty) return null;
+    // Rien a proposer : seul cas ou on renvoie null. Un trio deja joue
+    // reste jouable en dernier recours, sinon un niveau termine
+    // deviendrait definitivement injouable.
+    if (candidats.isEmpty) return null;
 
-    // Filtrer ceux non encore joues.
-    final jamaisJoues = currentTable
-        .where((node) => !_usedTrackingKeys.contains(node.trackingKey))
-        .toList();
+    final logicalNode = _choisirTrio(candidats);
 
-    // =============================================================
-    // EPUISEMENT DE LA TABLE : on rejoue au lieu de bloquer
-    // =============================================================
-    // Avant, `available.isEmpty` renvoyait null, ce que t_game_page
-    // traduit par _endSessionWithResults() : la partie se terminait
-    // seche, au milieu d'un niveau.
-    //
-    // Tant que le tracking vivait uniquement en memoire, le cas
-    // etait rare et se reparait tout seul au redemarrage de l'app.
-    // Maintenant que les cles jouees sont persistees et relues au
-    // demarrage, l'epuisement devient DEFINITIF : un joueur ayant
-    // vu tous les trios d'une table ne pourrait plus jamais rejouer
-    // ce niveau. Inacceptable.
-    //
-    // On degrade donc proprement : l'anti-doublon devient une
-    // PREFERENCE ("ne repete rien tant qu'il reste du neuf") et non
-    // plus une condition d'arret. Table epuisee -> on repioche dans
-    // la table complete.
-    // =============================================================
-    final available =
-        jamaisJoues.isNotEmpty ? jamaisJoues : currentTable;
-
-    // Tirer un noeud logique au hasard.
-    final logicalNode = available[_random.nextInt(available.length)];
-
-    // Choisir une config au hasard parmi celles disponibles.
-    final config = availableConfigs[_random.nextInt(availableConfigs.length)];
+    // Place masquee : on vide le sac avant de le remplir, pour qu'un
+    // niveau « A ou B » pose vraiment des deux.
+    if (_sacDeConfigs.isEmpty ||
+        !availableConfigs.contains(_sacDeConfigs.last)) {
+      _sacDeConfigs
+        ..clear()
+        ..addAll(availableConfigs)
+        ..shuffle(_random);
+    }
+    final config = _sacDeConfigs.removeLast();
 
     // Determiner les cartes visibles et la carte masquee selon la config.
     // Le trio est (cardA, cardB, cardC) :
@@ -386,6 +392,16 @@ class GenerateGameQuestionUseCase {
     // Melanger pour que la bonne reponse ne soit pas toujours en 1ere.
     final choices = [maskedCard, ...distractors]..shuffle(_random);
 
+    // Memoire de la partie : c'est elle qui fait tourner les cartes.
+    for (final carte in logicalNode.allCards) {
+      _cartesDeLaPartie.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+    }
+    for (final carte in [...visibleCards, ...choices]) {
+      _affichagesDeLaPartie.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+    }
+    _noeudsDeLaPartie.addAll(logicalNode.sourceNodes.map((n) => n.id));
+    _tirages.update(logicalNode.trackingKey, (n) => n + 1, ifAbsent: () => 1);
+
     // Marquer ce noeud logique comme joue, en memoire ET cote serveur.
     //
     // On ne notifie le serveur que sur une VRAIE premiere fois : si
@@ -409,6 +425,60 @@ class GenerateGameQuestionUseCase {
   }
 
   // =============================================================
+  // METHODE PRIVEE : _choisirTrio
+  // =============================================================
+  // Chaque trio recoit une PENALITE, le moins penalise est tire :
+  //
+  //   +4 par fois qu'une de ses cartes a deja servi dans la partie
+  //   +3 si sa chaine a deja servi dans la partie
+  //  +15 par fois qu'il a deja ete joue (parties precedentes, relues
+  //      au serveur, et depuis l'ouverture de l'app) : l'inedit passe
+  //      toujours avant le deja-vu
+  //   +0 a 2 selon la part deja jouee des trios de ses cartes : une
+  //      carte peu vue passe avant une carte deja bien exploree
+  //   +0 a 1 au hasard, pour que deux parties ne se ressemblent pas
+  //
+  // La part deja jouee est un RATIO et non un compte : certains cables
+  // servent dans sept trios. Avec un compte, ils auraient ete
+  // repousses et se seraient tous retrouves dans le dernier niveau.
+  // =============================================================
+
+  LogicalNodeEntity _choisirTrio(List<LogicalNodeEntity> candidats) {
+    final total = <String, int>{};
+    final joues = <String, int>{};
+    for (final trio in candidats) {
+      final dejaJoue = _fois(trio) > 0;
+      for (final carte in trio.allCards) {
+        total.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+        if (dejaJoue) joues.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+
+    late LogicalNodeEntity meilleur;
+    var minimum = double.infinity;
+    for (final trio in candidats) {
+      var penalite = 15.0 * _fois(trio) + _random.nextDouble();
+      for (final carte in trio.allCards) {
+        penalite += 4 * (_cartesDeLaPartie[carte.id] ?? 0);
+        penalite += (joues[carte.id] ?? 0) / total[carte.id]! * 2 / 3;
+      }
+      if (trio.sourceNodes.any((n) => _noeudsDeLaPartie.contains(n.id))) {
+        penalite += 3;
+      }
+      if (penalite < minimum) {
+        minimum = penalite;
+        meilleur = trio;
+      }
+    }
+    return meilleur;
+  }
+
+  /// Nombre de fois que ce trio a ete joue, historique compris.
+  int _fois(LogicalNodeEntity trio) =>
+      _tirages[trio.trackingKey] ??
+      (_usedTrackingKeys.contains(trio.trackingKey) ? 1 : 0);
+
+  // =============================================================
   // METHODE PRIVEE : _pickDistractors
   // =============================================================
   // Choisit des distracteurs au hasard dans le catalogue local.
@@ -430,8 +500,17 @@ class GenerateGameQuestionUseCase {
         .where((c) => !exclude.contains(c.id))
         .toList();
 
-    // Melanger et prendre les N premiers.
-    pool.shuffle(_random);
+    // Les cartes les moins affichees de la partie d'abord, pour
+    // montrer la diversite du jeu jusque dans les mauvaises reponses.
+    //
+    // Le hasard (0 a 2) pese volontairement autant que le compte : si
+    // les distracteurs etaient TOUJOURS inedits, une carte deja vue
+    // serait a coup sur la bonne reponse.
+    final rang = {
+      for (final c in pool)
+        c.id: (_affichagesDeLaPartie[c.id] ?? 0) + _random.nextDouble() * 2,
+    };
+    pool.sort((a, b) => rang[a.id]!.compareTo(rang[b.id]!));
     return pool.take(count).toList();
   }
 
@@ -440,8 +519,13 @@ class GenerateGameQuestionUseCase {
   // =============================================================
 
   /// Remet a zero le tracking. Tous les noeuds redeviennent disponibles.
-  /// Appele entre les sessions de jeu.
+  ///
+  /// Appele au chargement d'un jeu : les cles (« D1#N4 ») ne portent
+  /// pas l'identifiant du jeu. Sans remise a zero, les trios vus dans
+  /// un jeu etaient tenus pour vus dans le suivant.
   void reset() {
     _usedTrackingKeys.clear();
+    _tirages.clear();
+    nouvellePartie();
   }
 }

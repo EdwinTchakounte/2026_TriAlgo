@@ -129,6 +129,9 @@ def detourer_logo(source: Path) -> Image.Image:
     grand[1:] = stats[1:, cv2.CC_STAT_AREA] > 1500
     fond = grand[etiquettes]
     alpha = np.where(fond, np.clip(eclat / 255 * 1.3, 0, 1), 1.0)
+    # Le fond de la photo n'est pas un noir pur : ce reste (3/255)
+    # dessinait un carre pale autour du logo en theme clair.
+    alpha = np.where(alpha < 12 / 255, 0.0, alpha)
     couleur = np.where(
         fond[..., None], np.clip(rgb / np.maximum(alpha[..., None], 1e-3), 0, 255), rgb)
     return Image.fromarray(np.dstack([couleur, alpha * 255]).astype(np.uint8), "RGBA")
