@@ -380,7 +380,7 @@ class TLocale extends InheritedWidget {
     // --- Auth (refonte) ---
     'auth.welcome_back_hero': 'Content de te revoir !',
     'auth.welcome_new_hero': 'Bienvenue chez MIXALGO !',
-    'auth.welcome_back_sub': 'Connecté-toi pour continuer ta partie.',
+    'auth.welcome_back_sub': 'Connecte-toi pour continuer ta partie.',
     'auth.welcome_new_sub': "Creons ton compte pour commencer l'aventure.",
     'auth.tab_signin': 'SE CONNECTER',
     'auth.tab_signup': 'S\'INSCRIRE',

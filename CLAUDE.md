@@ -672,7 +672,7 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   `/srv/vitrine/jouer/`). Sous `mixalgo.com` et non sur un sous-domaine : l'API
   (`CORS_ALLOWED_ORIGINS`) et le bucket acceptent déjà cette origine.
 - Construction : `cd trialgo && flutter build web --release -t lib/main_wireframe.dart
-  --base-href /jouer/ --no-web-resources-cdn --dart-define=API_BASE_URL=https://api.mixalgo.com`, puis
+  --base-href /jouer/ --dart-define=API_BASE_URL=https://api.mixalgo.com`, puis
   `rsync -a --delete build/web/ <serveur>:/srv/vitrine/jouer/`. Le `--base-href` est
   obligatoire : sans lui, l'app cherche ses fichiers à la racine de la vitrine.
 - **Sur le web, le jeu suit le compte, pas l'appareil** (décision Algomaat, option 3) :
@@ -771,8 +771,11 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   (`tv_focusable.dart`, branché sur `MaterialApp.shortcuts`) leur rend le déplacement du focus.
 - **Jamais `couleur.r.round()`** : depuis Flutter 3.27 les composantes vont de 0 à 1, le résultat
   est noir. Utiliser `couleur.withValues(alpha: ...)`.
-- **Build web : ajouter `--no-web-resources-cdn`**. Sans lui, CanvasKit vient de `gstatic.com` et
-  un réseau qui le filtre laisse l'écran vide, sans message.
+- **Build web : CanvasKit reste servi par `gstatic.com`** (défaut Flutter, compressé). Essayé avec
+  `--no-web-resources-cdn` : notre nginx ne compresse pas `application/wasm`, soit 5,7 Mo au lieu de
+  2,2 et une minute d'écran vide sur connexion lente. Pour l'héberger chez nous, ajouter d'abord
+  `application/wasm` à `gzip_types` du vhost. `web/index.html` affiche « Chargement du jeu… »
+  jusqu'à l'événement `flutter-first-frame`.
 
 ## 8. Points ouverts
 
