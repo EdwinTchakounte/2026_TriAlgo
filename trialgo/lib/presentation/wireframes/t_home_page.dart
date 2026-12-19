@@ -63,6 +63,7 @@ import 'package:trialgo/presentation/widgets/lives_refill_timer.dart';
 import 'package:trialgo/presentation/widgets/user_avatar.dart';
 import 'package:trialgo/presentation/wireframes/t_admin_page.dart';
 import 'package:trialgo/presentation/wireframes/t_collective_mode_page.dart';
+import 'package:trialgo/presentation/wireframes/t_duel_accueil_page.dart';
 import 'package:trialgo/presentation/wireframes/t_gallery_page.dart';
 import 'package:trialgo/presentation/wireframes/t_leaderboard_page.dart';
 import 'package:trialgo/presentation/wireframes/t_level_map_page.dart';
@@ -861,45 +862,65 @@ class _THomePageState extends ConsumerState<THomePage>
   }
 
   // =============================================================
-  // WIDGET : SECTION "DECOUVRE" (3 cartes)
+  // WIDGET : SECTION "DECOUVRE" (4 cartes)
   // =============================================================
 
   Widget _buildDiscoverRow(AppProfileState profile) {
     final tr = TLocale.of(context);
     final unlockedCount = profile.unlockedCards.length;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _DiscoverCard(
-            icon: Icons.collections_bookmark_outlined,
-            title: tr('home.card_deck'),
-            value: '$unlockedCount ${tr('home.card_deck_count')}',
-            color: TColors.info,
-            onTap: () => _navigateTo(const TGalleryPage()),
-          ),
-        ),
-        const SizedBox(width: TSpacing.sm),
-        Expanded(
-          child: _DiscoverCard(
-            icon: Icons.emoji_events_outlined,
-            title: tr('home.card_ranking'),
-            value: tr('home.card_ranking_value'),
-            color: TColors.primaryVariant,
-            onTap: () => _navigateTo(const TLeaderboardPage()),
-          ),
-        ),
-        const SizedBox(width: TSpacing.sm),
-        Expanded(
-          child: _DiscoverCard(
-            icon: Icons.groups_rounded,
-            title: tr('home.card_collective'),
-            value: tr('home.card_collective_sub'),
-            color: TColors.success,
-            onTap: () => _navigateTo(const TCollectiveModePage()),
-          ),
-        ),
-      ],
+    final tuiles = [
+      _DiscoverCard(
+        icon: Icons.bolt_rounded,
+        title: tr('duel.title'),
+        value: tr('duel.card_sub'),
+        color: TColors.purple,
+        onTap: () => _navigateTo(const TDuelAccueilPage()),
+      ),
+      _DiscoverCard(
+        icon: Icons.collections_bookmark_outlined,
+        title: tr('home.card_deck'),
+        value: '$unlockedCount ${tr('home.card_deck_count')}',
+        color: TColors.info,
+        onTap: () => _navigateTo(const TGalleryPage()),
+      ),
+      _DiscoverCard(
+        icon: Icons.emoji_events_outlined,
+        title: tr('home.card_ranking'),
+        value: tr('home.card_ranking_value'),
+        color: TColors.primaryVariant,
+        onTap: () => _navigateTo(const TLeaderboardPage()),
+      ),
+      _DiscoverCard(
+        icon: Icons.groups_rounded,
+        title: tr('home.card_collective'),
+        value: tr('home.card_collective_sub'),
+        color: TColors.success,
+        onTap: () => _navigateTo(const TCollectiveModePage()),
+      ),
+    ];
+
+    Widget rangee(List<Widget> cartes) => Row(
+          children: [
+            for (final (i, c) in cartes.indexed) ...[
+              if (i > 0) const SizedBox(width: TSpacing.sm),
+              Expanded(child: c),
+            ],
+          ],
+        );
+
+    // Quatre de front coupaient les titres sur un telephone : deux
+    // rangees de deux en dessous de 440 points.
+    return LayoutBuilder(
+      builder: (context, c) => c.maxWidth >= 440
+          ? rangee(tuiles)
+          : Column(
+              children: [
+                rangee(tuiles.sublist(0, 2)),
+                const SizedBox(height: TSpacing.sm),
+                rangee(tuiles.sublist(2)),
+              ],
+            ),
     );
   }
 

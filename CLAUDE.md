@@ -79,7 +79,7 @@ alors que `login` et `refresh` les renvoient **à plat**. Ne pas confondre les d
 ### Modules `app/`
 
 `auth` · `games` · `cards` (+`image`) · `nodes` (+`analyzer`) · `public` · `admin_users` ·
-`codes` · `user_games` (+`refill` vies) · `sessions_history` · `unlocked_cards` ·
+`codes` · `duels` · `user_games` (+`refill` vies) · `sessions_history` · `unlocked_cards` ·
 `played_nodes` · `stars` (+`regen`) · `collective` · `leaderboard` · `mail` · `storage` ·
 `site` (contenu éditable de la vitrine : `GET /api/public/site/accueil`, `GET|PUT /api/admin/site/accueil`,
 `POST /api/admin/site/images` ; document JSONB unique validé par Pydantic, clés inconnues refusées).
@@ -802,6 +802,28 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
 - **Les QR attendus contiennent l'UUID de la carte, et aucun outil du dépôt ne les produit.** Sans
   QR sur les cartes imprimées, seul le numéro du trio est utilisable.
 - Sur le web, `mobile_scanner` charge ZXing depuis `unpkg.com`.
+
+### Duel en réseau, 2 à 3 joueurs (version 1.1.0)
+
+- Une salle, un code de 4 signes, dix questions : même trio au même instant, le plus rapide marque
+  le plus (100 points + jusqu'à 100 selon la vitesse). **Les invités n'ont pas besoin de la boîte**
+  (décision Algomaat) : seul le créateur doit posséder le jeu. Entrées : tuile « Duel » de
+  l'accueil, et « Rejoindre un duel sans la boîte » sur l'écran d'activation.
+- Serveur : `app/duels/` + migration `0012`. **Déployer backend + migration AVANT l'app.** Ni
+  WebSocket ni tâche de fond : les clients demandent l'état chaque seconde et `service.avancer`
+  déduit la phase de l'horodatage, sous verrou. Les questions sont fabriquées par l'app du créateur
+  (`PreparerDuelUseCase`) ; la bonne réponse et les points de la question en cours ne sortent de
+  l'API qu'à la révélation. Aucun effet sur vies, niveaux ni étoiles.
+- **Ordre des verrous : salle, PUIS joueur**, partout. L'inverse dans `GET` a produit des
+  interblocages (500) quand un joueur répondait pendant son propre sondage. Verrouillé par
+  `test_sonder_et_repondre_en_meme_temps`. Les scores se calculent depuis `duel_answers`, aucune
+  colonne ne les recopie.
+- App : `DuelSession` (sondage, reprise après coupure, chrono indépendant de l'heure de
+  l'appareil), `TDuelPage` (un écran pour toutes les phases), `DuelPlateau`.
+- **Télécommande** : Haut/Bas restaient coincés dans les champs de saisie. `ChampTele` et
+  `RetourTele` (`tv_focusable.dart`) ; tout nouveau `TextField` d'une ligne doit passer par
+  `AppTextField` ou être enveloppé. Le bouton retour de `PageScaffold` utilise `maybePop`, sinon il
+  ignorait `PopScope`.
 
 ## 8. Points ouverts
 

@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'http_auth_datasource.dart';
 import 'http_codes_datasource.dart';
 import 'http_collective_datasource.dart';
+import 'http_duels_datasource.dart';
 import 'http_leaderboard_datasource.dart';
 import 'http_played_nodes_datasource.dart';
 import 'http_profile_datasource.dart';
@@ -115,4 +116,9 @@ final httpLeaderboardDatasourceProvider = Provider<HttpLeaderboardDatasource>(
 // -----------------------------------------------------------
 final httpCollectiveDatasourceProvider = Provider<HttpCollectiveDatasource>(
   (ref) => HttpCollectiveDatasource(),
+);
+
+/// Duels en reseau (salles de 2 a 3 joueurs).
+final httpDuelsDatasourceProvider = Provider<HttpDuelsDatasource>(
+  (ref) => HttpDuelsDatasource(),
 );

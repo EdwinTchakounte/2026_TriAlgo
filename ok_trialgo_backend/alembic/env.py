@@ -19,6 +19,7 @@ from app.auth.models import User  # noqa: F401
 from app.cards.models import Card  # noqa: F401
 from app.config import settings
 from app.db import Base
+from app.duels.models import DuelRoom  # noqa: F401
 from app.games.models import Game  # noqa: F401
 from app.nodes.models import GameNode  # noqa: F401
 from app.site.models import SiteContent  # noqa: F401
