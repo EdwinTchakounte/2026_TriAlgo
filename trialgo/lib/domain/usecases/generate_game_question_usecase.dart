@@ -33,6 +33,7 @@ import 'package:trialgo/domain/entities/graph_card_entity.dart';
 import 'package:trialgo/domain/entities/graph_node_entity.dart';
 import 'package:trialgo/domain/entities/logical_node_entity.dart';
 import 'package:trialgo/data/services/graph_sync_service.dart';
+import 'package:trialgo/domain/usecases/generate_logical_nodes_usecase.dart';
 
 // =============================================================
 // CLASSE : GameQuestion
@@ -345,59 +346,41 @@ class GenerateGameQuestionUseCase {
     // =============================================================
     final reponsesJustes = <String>{
       maskedCard.id,
-      ...pool.completionsFor(visibleCards[0].id, visibleCards[1].id),
+      ..._completions(pool, visibleCards[0], visibleCards[1]),
     };
 
-    // Generer les distracteurs depuis le catalogue local.
-    //
-    // On exclut les 3 cartes du trio (pour eviter les doublons) ET
-    // toutes les autres reponses justes : sans cette seconde
-    // exclusion, une carte correcte pouvait se retrouver parmi les
-    // distracteurs, et le joueur qui la choisissait etait compte
-    // faux tout en ayant raison.
+    // Des NOMS, pas des identifiants : une carte saisie deux fois dans
+    // le studio donne deux fiches pour une seule image. Exclure la
+    // fiche laissait son double parmi les pieges, et le joueur qui
+    // touchait la bonne image etait compte faux.
+    final nomsDuTrio = logicalNode.allCards.map(_nom).toSet();
+    final nomsJustes = {
+      for (final id in reponsesJustes)
+        if (_syncService.cards[id] case final carte?) _nom(carte),
+    };
+
     final distractors = _pickDistractors(
-      exclude: <String>{
-        ...logicalNode.allCards.map((c) => c.id),
-        ...reponsesJustes,
-      },
+      exclude: {...nomsDuTrio, ...nomsJustes},
       count: distractorCount,
     );
 
-    // =============================================================
-    // CATALOGUE TROP PETIT : completer sans jamais pieger
-    // =============================================================
-    // Exclure toutes les reponses justes retrecit le vivier. Sur un
-    // jeu bien fourni (plusieurs dizaines de cartes) l'effet est
-    // negligeable, mais sur un petit catalogue on pourrait ne plus
-    // avoir assez de distracteurs et afficher une grille de 2 ou
-    // 3 cartes -- ce qui rend la reponse evidente.
-    //
-    // On complete donc avec les reponses justes restantes plutot
-    // que de laisser la grille depeuplee. C'est sans danger : ces
-    // cartes sont dans validAnswerIds, donc le joueur qui en choisit
-    // une est compte JUSTE. On perd un peu de difficulte, jamais
-    // l'equite.
+    // Jeu trop petit : on complete avec d'autres reponses exactes,
+    // acceptees elles aussi (validAnswerIds).
     if (distractors.length < distractorCount) {
-      final complement = _pickDistractors(
-        exclude: <String>{
-          ...logicalNode.allCards.map((c) => c.id),
-          ...distractors.map((c) => c.id),
-        },
+      distractors.addAll(_pickDistractors(
+        exclude: {...nomsDuTrio, ...distractors.map(_nom)},
         count: distractorCount - distractors.length,
-      );
-      distractors.addAll(complement);
+      ));
     }
 
-    // Assembler les choix : 1 bonne + 5 distracteurs = 6 cartes.
-    // Melanger pour que la bonne reponse ne soit pas toujours en 1ere.
     final choices = [maskedCard, ...distractors]..shuffle(_random);
 
     // Memoire de la partie : c'est elle qui fait tourner les cartes.
     for (final carte in logicalNode.allCards) {
-      _cartesDeLaPartie.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+      _cartesDeLaPartie.update(_nom(carte), (n) => n + 1, ifAbsent: () => 1);
     }
     for (final carte in [...visibleCards, ...choices]) {
-      _affichagesDeLaPartie.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+      _affichagesDeLaPartie.update(_nom(carte), (n) => n + 1, ifAbsent: () => 1);
     }
     _noeudsDeLaPartie.addAll(logicalNode.sourceNodes.map((n) => n.id));
     _tirages.update(logicalNode.trackingKey, (n) => n + 1, ifAbsent: () => 1);
@@ -449,8 +432,8 @@ class GenerateGameQuestionUseCase {
     for (final trio in candidats) {
       final dejaJoue = _fois(trio) > 0;
       for (final carte in trio.allCards) {
-        total.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
-        if (dejaJoue) joues.update(carte.id, (n) => n + 1, ifAbsent: () => 1);
+        total.update(_nom(carte), (n) => n + 1, ifAbsent: () => 1);
+        if (dejaJoue) joues.update(_nom(carte), (n) => n + 1, ifAbsent: () => 1);
       }
     }
 
@@ -459,8 +442,8 @@ class GenerateGameQuestionUseCase {
     for (final trio in candidats) {
       var penalite = 15.0 * _fois(trio) + _random.nextDouble();
       for (final carte in trio.allCards) {
-        penalite += 4 * (_cartesDeLaPartie[carte.id] ?? 0);
-        penalite += (joues[carte.id] ?? 0) / total[carte.id]! * 2 / 3;
+        penalite += 4 * (_cartesDeLaPartie[_nom(carte)] ?? 0);
+        penalite += (joues[_nom(carte)] ?? 0) / total[_nom(carte)]! * 2 / 3;
       }
       if (trio.sourceNodes.any((n) => _noeudsDeLaPartie.contains(n.id))) {
         penalite += 3;
@@ -471,6 +454,24 @@ class GenerateGameQuestionUseCase {
       }
     }
     return meilleur;
+  }
+
+  /// Ce que le joueur VOIT : deux fiches du meme nom sont pour lui la
+  /// meme carte. Sans nom, la fiche compte pour elle-meme.
+  static String _nom(GraphCardEntity carte) {
+    final nom = carte.label.trim().toLowerCase();
+    return nom.isEmpty ? carte.id : nom;
+  }
+
+  /// Cartes completant [a] et [b], leurs doubles de meme nom compris.
+  Set<String> _completions(
+      LogicalNodesPool pool, GraphCardEntity a, GraphCardEntity b) {
+    Iterable<GraphCardEntity> doubles(GraphCardEntity carte) =>
+        _syncService.cards.values.where((c) => _nom(c) == _nom(carte));
+    return {
+      for (final x in doubles(a))
+        for (final y in doubles(b)) ...pool.completionsFor(x.id, y.id),
+    };
   }
 
   /// Nombre de fois que ce trio a ete joue, historique compris.
@@ -497,21 +498,18 @@ class GenerateGameQuestionUseCase {
   }) {
     // Toutes les cartes sauf celles exclues.
     final pool = _syncService.cards.values
-        .where((c) => !exclude.contains(c.id))
+        .where((c) => !exclude.contains(_nom(c)))
         .toList();
 
-    // Les cartes les moins affichees de la partie d'abord, pour
-    // montrer la diversite du jeu jusque dans les mauvaises reponses.
-    //
-    // Le hasard (0 a 2) pese volontairement autant que le compte : si
-    // les distracteurs etaient TOUJOURS inedits, une carte deja vue
-    // serait a coup sur la bonne reponse.
     final rang = {
       for (final c in pool)
-        c.id: (_affichagesDeLaPartie[c.id] ?? 0) + _random.nextDouble() * 2,
+        c.id: (_affichagesDeLaPartie[_nom(c)] ?? 0) + _random.nextDouble() * 2,
     };
     pool.sort((a, b) => rang[a.id]!.compareTo(rang[b.id]!));
-    return pool.take(count).toList();
+
+    // Deux pieges ne portent jamais le meme nom.
+    final noms = <String>{};
+    return pool.where((c) => noms.add(_nom(c))).take(count).toList();
   }
 
   // =============================================================

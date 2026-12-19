@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:trialgo/data/datasources/http/http_user_games_datasource.dart';
 import 'package:trialgo/core/api/api_config.dart';
 import 'package:trialgo/core/session/session_utilisateur.dart';
 import 'package:trialgo/core/api/dio_client.dart';
@@ -143,8 +144,14 @@ class _TAuthGateState extends ConsumerState<TAuthGate> {
       final profile = await profileDs.getMyProfile();
       final selectedGameId = profile['selected_game_id'] as String?;
       if (selectedGameId == null) {
-        // Pas encore active de jeu -> page activation code.
-        return const TActivationPage();
+        // Jeu possede mais jamais selectionne : l'activation se fait en
+        // deux requetes, et le reseau a pu couper entre les deux. On
+        // termine le travail au lieu de redemander un code deja utilise.
+        final jeux = await HttpUserGamesDatasource().listMyGames();
+        if (jeux.isEmpty) return const TActivationPage();
+        await profileDs.updateMyProfile(
+          selectedGameId: jeux.first['game_id'] as String,
+        );
       }
       // Sinon : graphe + home.
       return const TGraphLoadingPage();

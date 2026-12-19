@@ -18,6 +18,7 @@
 //   - Validation temps reel (email regex, mdp ≥ 6)
 // =============================================================
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +39,7 @@ import 'package:trialgo/presentation/widgets/core/app_button.dart';
 import 'package:trialgo/presentation/widgets/core/app_text_field.dart';
 import 'package:trialgo/presentation/widgets/core/page_scaffold.dart';
 import 'package:trialgo/presentation/wireframes/t_activation_page.dart';
+import 'package:trialgo/presentation/wireframes/t_auth_gate.dart';
 import 'package:trialgo/presentation/wireframes/t_forgot_password_page.dart';
 import 'package:trialgo/presentation/wireframes/t_locale.dart';
 import 'package:trialgo/presentation/widgets/core/logo_mixalgo.dart';
@@ -245,12 +247,21 @@ class _TAuthPageState extends ConsumerState<TAuthPage>
         }
       }
 
-      // Succes : on navigue vers l'activation du code.
+      // Succes : activation du code... sauf sur le WEB, ou le jeu suit
+      // le compte et non l'appareil. TAuthGate y decide : jeu deja
+      // possede -> partie, sinon -> activation. Avant, se connecter sur
+      // un PC redemandait toujours le code, meme deja active.
+      // Sur telephone et TV le code reste demande : c'est ce passage qui
+      // lie l'appareil et compte les changements autorises.
       if (mounted) {
         await HapticFeedback.mediumImpact();
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const TActivationPage()),
+          MaterialPageRoute(
+            builder: (_) => kIsWeb && ApiConfig.isFastApi
+                ? const TAuthGate()
+                : const TActivationPage(),
+          ),
         );
       }
     } on AuthException catch (e) {

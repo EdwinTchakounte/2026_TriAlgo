@@ -231,25 +231,13 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
     final colors = TColors.of(context);
     final tr = TLocale.of(context);
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(
-        horizontal: TSpacing.xxl,
-        vertical: TSpacing.lg,
-      ),
-      child: Column(
+    final boite = Center(
+      child: _LockedBox(shake: _shake, error: _error != null),
+    );
+    final formulaire = Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: TSpacing.lg),
-
-          Center(
-            child: _LockedBox(
-              shake: _shake,
-              error: _error != null,
-            ),
-          ),
-          const SizedBox(height: TSpacing.xxl),
-
           Text(
             tr('activation.locked_title'),
             textAlign: TextAlign.center,
@@ -293,10 +281,38 @@ class _TActivationPageState extends ConsumerState<TActivationPage>
               }),
             ),
           ],
-
-          const SizedBox(height: TSpacing.xxl),
         ],
+      );
+
+    // Ecran couche (TV, PC) : la boite a gauche, la saisie a droite. En
+    // une colonne, « Ouvrir la boite » tombait sous le bord d'une TV.
+    final taille = MediaQuery.sizeOf(context);
+    final paysage = taille.width >= 840 && taille.width > taille.height * 1.15;
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: TSpacing.xxl,
+        vertical: TSpacing.lg,
       ),
+      child: paysage
+          ? Row(
+              children: [
+                boite,
+                const SizedBox(width: TSpacing.xxl),
+                Expanded(child: formulaire),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: TSpacing.lg),
+                boite,
+                const SizedBox(height: TSpacing.xxl),
+                formulaire,
+                const SizedBox(height: TSpacing.xxl),
+              ],
+            ),
     );
   }
 
