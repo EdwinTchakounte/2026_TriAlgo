@@ -825,6 +825,21 @@ Demandes du client (voir `MixAlgo/NOTES.md`).
   `AppTextField` ou être enveloppé. Le bouton retour de `PageScaffold` utilise `maybePop`, sinon il
   ignorait `PopScope`.
 
+### Saisie dans le navigateur d'une television (version 1.1.1)
+
+- **Constat (Samsung Tizen 5.5, 2026-12-20)** : le formulaire de connexion s'affichait mais on ne
+  pouvait rien y écrire. Aucune tentative n'a atteint le serveur. Le navigateur se présente comme
+  « Linux » : Flutter web le prend pour un PC et n'ouvre jamais le clavier du téléviseur. (Une
+  Samsung n'installe pas l'APK : elle passe forcément par `mixalgo.com/jouer`.)
+- `core/platform/ecran_tele.dart` reconnaît ces navigateurs à leur agent utilisateur (Tizen, webOS,
+  HbbTV…) ; `?tele=1` force le mode. Dans ce cas `ChampTele` ne laisse plus le focus entrer dans le
+  `TextField` : OK ouvre `ClavierTele` (`widgets/core/clavier_tele.dart`), un clavier dessiné par le
+  jeu, piloté aux flèches. Le texte validé passe par les `inputFormatters` et `maxLength` du champ et
+  déclenche `onChanged`, **jamais `onSubmitted`** (il enverrait le formulaire depuis l'email).
+- Tout champ doit donc rester enveloppé dans `ChampTele` (ou passer par `AppTextField`) **avec un
+  `controller`**, sinon il redevient impossible à remplir sur TV. Verrouillé par
+  `test/clavier_tele_test.dart`. Sans effet sur téléphone, PC et l'app Android.
+
 ## 8. Points ouverts
 
 - Le paquet `supabase_flutter` reste une dépendance de `pubspec.yaml` : le mode `supabase`

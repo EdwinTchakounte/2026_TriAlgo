@@ -42,6 +42,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:trialgo/core/design_system/tokens/colors.dart';
+import 'package:trialgo/core/platform/ecran_tele.dart';
+import 'package:trialgo/presentation/widgets/core/clavier_tele.dart';
 
 /// Les touches qui valent "OK". Enter et Espace sont deja dans les
 /// raccourcis par defaut ; `select` (le bouton central du D-pad sur
@@ -178,13 +180,33 @@ class _TvFocusableState extends State<TvFocusable> {
 // Gauche et Droite restent au curseur.
 // =============================================================
 
-/// Permet de quitter un champ d'une ligne avec les fleches Haut / Bas.
+// DANS LE NAVIGATEUR D'UNE TELEVISION, il fait davantage : le clavier
+// du televiseur ne s'y ouvre jamais (voir core/platform/ecran_tele.dart).
+// Le champ devient alors une zone qu'on active avec OK, et qui ouvre
+// le clavier du jeu (clavier_tele.dart). Le texte valide passe par
+// les memes filtres que la frappe (inputFormatters, maxLength) et
+// declenche le meme onChanged. On ne declenche PAS onSubmitted : sur
+// l'email il enverrait le formulaire a moitie rempli. Le focus passe
+// simplement a l'element suivant, comme la touche "Suivant".
+// =============================================================
+
+/// Permet de quitter un champ d'une ligne avec les fleches Haut / Bas,
+/// et ouvre le clavier du jeu dans le navigateur d'une television.
 class ChampTele extends StatelessWidget {
   final Widget child;
-  const ChampTele({super.key, required this.child});
+
+  /// Nom du champ, rappele en haut du clavier de la television.
+  /// A defaut : le labelText, puis le hintText du TextField.
+  final String? titre;
+
+  const ChampTele({super.key, required this.child, this.titre});
 
   @override
   Widget build(BuildContext context) {
+    final champ = child;
+    if (estNavigateurTele && champ is TextField && champ.controller != null) {
+      return _ChampAuClavierDuJeu(champ: champ, titre: titre);
+    }
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -201,6 +223,72 @@ class ChampTele extends StatelessWidget {
         return KeyEventResult.handled;
       },
       child: child,
+    );
+  }
+}
+
+/// Le champ tel qu'il se presente sur une television : on le voit
+/// normalement, mais on ne peut pas y entrer (le navigateur n'y
+/// ouvrirait aucun clavier). OK, ou un clic, ouvre le clavier du jeu.
+class _ChampAuClavierDuJeu extends StatelessWidget {
+  final TextField champ;
+  final String? titre;
+
+  const _ChampAuClavierDuJeu({required this.champ, this.titre});
+
+  Future<void> _ouvrir(BuildContext context) async {
+    final ctrl = champ.controller!;
+    final saisi = await ouvrirClavierTele(
+      context,
+      texte: ctrl.text,
+      titre: titre ?? champ.decoration?.labelText ?? champ.decoration?.hintText,
+      masque: champ.obscureText,
+    );
+    if (saisi == null || !context.mounted) return;
+
+    // Memes regles que la frappe : filtres de l'appelant, puis
+    // longueur maximale.
+    final avant = ctrl.value;
+    var v = TextEditingValue(
+      text: saisi,
+      selection: TextSelection.collapsed(offset: saisi.length),
+    );
+    for (final f in champ.inputFormatters ?? const <TextInputFormatter>[]) {
+      v = f.formatEditUpdate(avant, v);
+    }
+    final max = champ.maxLength;
+    if (max != null && max > 0 && v.text.length > max) {
+      final t = v.text.substring(0, max);
+      v = TextEditingValue(
+          text: t, selection: TextSelection.collapsed(offset: t.length));
+    }
+    ctrl.value = v.copyWith(
+        selection: TextSelection.collapsed(offset: v.text.length));
+    if (v.text != avant.text) champ.onChanged?.call(v.text);
+
+    // Champ suivant, comme la touche "Suivant" d'un clavier.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FocusManager.instance.primaryFocus?.nextFocus();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = champ.enabled ?? true;
+    return TvFocusable(
+      key: const Key('champ_tele'),
+      onActivate: actif ? () => _ouvrir(context) : null,
+      autofocus: champ.autofocus,
+      borderRadius: BorderRadius.circular(16),
+      echelleFocus: 1.0,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: actif ? () => _ouvrir(context) : null,
+        // Le vrai TextField reste a l'ecran pour son apparence (texte,
+        // points du mot de passe, indication), mais ne prend ni le
+        // focus ni les touchers.
+        child: ExcludeFocus(child: IgnorePointer(child: champ)),
+      ),
     );
   }
 }

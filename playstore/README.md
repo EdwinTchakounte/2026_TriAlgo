@@ -81,7 +81,7 @@ poste** : les perdre interdit toute mise à jour (voir `CLAUDE.md`, « Signature
 **`1.0.1+2`** le 2026-12-13. **Mettre en ligne sur mixalgo.com un APK de cette version**
 (`flutter build apk --release -t lib/main_wireframe.dart`) : c'est elle qui contient la
 suppression de compte et la page légale à jour. Chaque nouvel envoi à Play doit augmenter
-le versionCode (`1.1.0+7`, etc.).
+le versionCode (`1.1.1+8`, etc.).
 
 ## La marche à suivre
 

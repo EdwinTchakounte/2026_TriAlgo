@@ -202,7 +202,7 @@ class _AppTextFieldState extends State<AppTextField> {
               width: (_isFocused || hasError) ? 2 : 1,
             ),
           ),
-          child: ChampTele(child: TextField(
+          child: ChampTele(titre: widget.label ?? widget.hint, child: TextField(
             controller: widget.controller,
             focusNode: _focusNode,
             obscureText: _obscuredLocal,
